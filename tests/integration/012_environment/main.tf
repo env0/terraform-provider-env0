@@ -99,7 +99,7 @@ resource "env0_environment" "modify_template" {
   name                       = "environment-modify-template-${random_string.random.result}"
   project_id                 = env0_project.test_project.id
   template_id                = var.second_run ? env0_template.template2.id : env0_template.template.id
-  prevent_auto_deploy        = true
+  prevent_auto_deploy        = false
   approve_plan_automatically = true
 }
 

@@ -208,7 +208,7 @@ func resourceEnvironment() *schema.Resource {
 			},
 			"template_id": {
 				Type:         schema.TypeString,
-				Description:  "the template id the environment is to be created from.\nImportant note: the template must first be assigned to the same project as the environment (project_id). Use 'env0_template_project_assignment' to assign the template to the project. In addition, be sure to leverage 'depends_on' if applicable. Please note that changing this attribute will require environment redeploy",
+				Description:  "the template id the environment is to be created from.\nImportant note: the template must first be assigned to the same project as the environment (project_id). Use 'env0_template_project_assignment' to assign the template to the project. In addition, be sure to leverage 'depends_on' if applicable. Please note that changing this attribute will require environment redeploy, so it fails the plan while 'prevent_auto_deploy' is true",
 				Optional:     true,
 				ExactlyOneOf: []string{"without_template_settings", "template_id"},
 			},
@@ -300,7 +300,7 @@ func resourceEnvironment() *schema.Resource {
 			},
 			"prevent_auto_deploy": {
 				Type:        schema.TypeBool,
-				Description: "use this flag to prevent the provider from triggering a deployment (run) when the environment is created or updated. On update, changes to 'configuration', 'sub_environment_configuration' variables and 'variable_sets' are still saved to env0 without a deployment, while changes to 'revision' and 'template_id' are only applied by your next deployment",
+				Description: "use this flag to prevent the provider from triggering a deployment (run) when the environment is created or updated. On update, changes to 'configuration', 'sub_environment_configuration' variables and 'variable_sets' are still saved to env0 without a deployment. env0 runs the template and revision of the environment's last deployment, so only a deployment applies a change to them. A 'template_id' change fails the plan while this is true: set this to false in the same apply to deploy the new template, then set it back to true. 'terraform destroy' plans the configuration first, so it fails the same way: set 'template_id' back, or run it with '-refresh=false'. A 'revision' change is only saved to the state: it takes effect when the provider next deploys (with this set to false), or when you choose that revision in a deployment you start in env0",
 				Optional:    true,
 			},
 			"terragrunt_working_directory": {
@@ -441,7 +441,38 @@ func resourceEnvironmentCustomizeDiff(_ context.Context, d *schema.ResourceDiff,
 		return err
 	}
 
+	if err := validateTemplateChangeIsDeployed(d); err != nil {
+		return err
+	}
+
 	return validateMoveIsAllowed(d, meta.(client.ApiClientInterface))
+}
+
+// env0 runs the template of the environment's last deployment, so only a deployment applies a
+// "template_id" change. With "prevent_auto_deploy" the provider does not deploy, and the change
+// would reach the state while env0 keeps running the old template. The new value of
+// "prevent_auto_deploy" is checked, so turning it off in the same apply deploys the new template.
+func validateTemplateChangeIsDeployed(d *schema.ResourceDiff) error {
+	if d.Id() == "" || !d.HasChange("template_id") {
+		return nil
+	}
+
+	// Not known until apply, where the plan is made again and this check runs on the known value.
+	if !d.NewValueKnown("template_id") {
+		return nil
+	}
+
+	// GetOk on "without_template_settings.0" reports a block that is not set, because of the
+	// defaults in its schema, so check the length of the list.
+	if settings, _ := d.Get("without_template_settings").([]any); len(settings) > 0 {
+		return nil
+	}
+
+	if preventAutoDeploy, _ := d.Get("prevent_auto_deploy").(bool); !preventAutoDeploy {
+		return nil
+	}
+
+	return errors.New("template_id is applied by a deployment, and prevent_auto_deploy is true. Set prevent_auto_deploy to false in the same apply to deploy the new template, then set it back to true")
 }
 
 // Delete runs against prior state, so the removal strategy and the safeguard are read from there
@@ -539,10 +570,11 @@ func setEnvironmentSchema(ctx context.Context, d *schema.ResourceData, environme
 
 	if !isTemplateless(d) {
 		// When prevent_auto_deploy is set the provider never queues a deployment, so revision and
-		// template_id are managed declaratively in Terraform and applied by the user's own deploy.
+		// template_id are managed declaratively in Terraform (a template_id change is rejected at
+		// plan, see validateTemplateChangeIsDeployed).
 		// Overwriting them from the latest deployment log would otherwise cause perpetual drift.
 		// Trade-off (by design): genuine external changes to these fields are not detected, and a
-		// revision change is kept in state but only takes effect on the user's next deployment.
+		// revision change is kept in state but only takes effect on the provider's next deployment.
 		// setEnvironmentSchema is shared with the environment data source (which has no
 		// prevent_auto_deploy field) - the comma-ok assertion safely defaults it to false there.
 		preventAutoDeploy, _ := d.Get("prevent_auto_deploy").(bool)
