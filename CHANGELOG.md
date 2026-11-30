@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.1](https://github.com/env0/terraform-provider-env0/compare/v1.39.0...v1.39.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* Reject template_id changes while prevent_auto_deploy is true (APO-1822) ([#1192](https://github.com/env0/terraform-provider-env0/issues/1192)) ([3efc668](https://github.com/env0/terraform-provider-env0/commit/3efc668e02752b0ba3a04e775a69d2fcdfc9754c))
+
 ## [1.39.0](https://github.com/env0/terraform-provider-env0/compare/v1.38.2...v1.39.0) (2026-11-26)
 
 
