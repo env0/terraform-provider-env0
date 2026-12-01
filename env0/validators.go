@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/adhocore/gronx"
 	"github.com/env0/terraform-provider-env0/client"
@@ -91,6 +92,19 @@ func fieldName(p cty.Path) string {
 	}
 
 	return ""
+}
+
+var instructionFileNameCharacters = regexp.MustCompile(`^[^/\\*?\[\]{}\x00-\x1f\x7f]+$`)
+
+// Matches the API's rule for a policy's drift fix instruction file name.
+func ValidateInstructionFileName(i any, p cty.Path) diag.Diagnostics {
+	name := i.(string)
+
+	if utf8.RuneCountInString(name) > 255 || name == "." || strings.Contains(name, "..") || !instructionFileNameCharacters.MatchString(name) {
+		return fieldError(p, "must be a bare file name of at most 255 characters, with no '/', backslash, '..' or any of '*?[]{}'")
+	}
+
+	return nil
 }
 
 func NewStringInValidator(allowedValues []string) schema.SchemaValidateDiagFunc {
