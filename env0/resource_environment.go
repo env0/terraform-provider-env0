@@ -411,7 +411,7 @@ func resourceEnvironment() *schema.Resource {
 			},
 			"variable_sets": {
 				Type:        schema.TypeList,
-				Description: "a list of IDs of variable sets to assign to this environment. Note: must not be used with 'env0_variable_set_assignment'",
+				Description: "a list of IDs of variable sets to assign to this environment. Note: must not be used with 'env0_variable_set_assignment'. When not set (or set to an empty list), the provider does not manage the environment's variable sets: sets assigned outside Terraform are neither read nor removed. After an import, a configured 'variable_sets' plans one update, even when the sets are already assigned: it redeploys the environment unless 'prevent_auto_deploy' is true",
 				Optional:    true,
 				Elem: &schema.Schema{
 					Type:        schema.TypeString,
@@ -874,6 +874,14 @@ func getEnvironmentVariableSetIdsFromApi(d *schema.ResourceData, apiClient clien
 	return environmentVariableSetIds, nil
 }
 
+func getManagedEnvironmentVariableSetIdsFromApi(d *schema.ResourceData, apiClient client.ApiClientInterface) ([]string, error) {
+	if _, managed := d.GetOk("variable_sets"); !managed {
+		return nil, nil
+	}
+
+	return getEnvironmentVariableSetIdsFromApi(d, apiClient)
+}
+
 func resourceEnvironmentRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 	apiClient := meta.(client.ApiClientInterface)
 
@@ -892,7 +900,7 @@ func resourceEnvironmentRead(ctx context.Context, d *schema.ResourceData, meta a
 		return diag.Errorf("could not get environment configuration variables: %v", err)
 	}
 
-	environmentVariableSetIds, err := getEnvironmentVariableSetIdsFromApi(d, apiClient)
+	environmentVariableSetIds, err := getManagedEnvironmentVariableSetIdsFromApi(d, apiClient)
 	if err != nil {
 		return diag.Errorf("could not get environment variable sets: %v", err)
 	}
@@ -2016,9 +2024,11 @@ func getDeployPayload(d *schema.ResourceData, apiClient client.ApiClientInterfac
 			payload.ConfigurationChanges = &configurationChanges
 		}
 
-		payload.ConfigurationSetChanges, err = getEnvironmentConfigurationSetChanges(d, apiClient)
-		if err != nil && !errors.Is(err, ErrNoChanges) {
-			return client.DeployRequest{}, err
+		if _, managed := d.GetOk("variable_sets"); managed || d.HasChange("variable_sets") {
+			payload.ConfigurationSetChanges, err = getEnvironmentConfigurationSetChanges(d, apiClient)
+			if err != nil && !errors.Is(err, ErrNoChanges) {
+				return client.DeployRequest{}, err
+			}
 		}
 	}
 
@@ -2193,7 +2203,7 @@ func resourceEnvironmentImport(ctx context.Context, d *schema.ResourceData, meta
 		return nil, fmt.Errorf("could not get environment configuration variables: %w", err)
 	}
 
-	environmentVariableSetIds, err := getEnvironmentVariableSetIdsFromApi(d, apiClient)
+	environmentVariableSetIds, err := getManagedEnvironmentVariableSetIdsFromApi(d, apiClient)
 	if err != nil {
 		return nil, fmt.Errorf("could not get environment variable sets: %w", err)
 	}

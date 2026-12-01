@@ -77,7 +77,6 @@ func TestUnitEnvironmentResourceWaitForDeployment(t *testing.T) {
 	expectRead := func(mock *client.MockApiClientInterface, env client.Environment) []any {
 		return []any{
 			mock.EXPECT().Environment(environment.Id).Times(1).Return(env, nil),
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 		}
 	}
 
@@ -212,7 +211,6 @@ func TestUnitEnvironmentResourceWaitForDeployment(t *testing.T) {
 			mock.EXPECT().Template(templateId).AnyTimes().Return(template, nil)
 			mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil)
 			mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).AnyTimes().Return(client.ConfigurationChanges{}, nil)
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().Return(nil, nil)
 
 			// gomock hands out matching expectations in declaration order, so every read before the
 			// redeploy sees the first deployment and every read after it sees the second.

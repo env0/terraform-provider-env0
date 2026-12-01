@@ -215,7 +215,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					VcsCommandsAlias:           updatedEnvironment.VcsCommandsAlias,
 					VcsPrCommentsEnabled:       new(true),
 				}).Times(1).Return(updatedEnvironment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", updatedEnvironment.Id).Times(3).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil),        // 1 after create, 1 before update
 					mock.EXPECT().Environment(gomock.Any()).Times(1).Return(updatedEnvironment, nil), // 1 after update
@@ -289,15 +288,12 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 
 					mock.EXPECT().EnvironmentMove(environment.Id, newProjectId).Return(nil),
 
 					mock.EXPECT().Environment(movedEnvironment.Id).Times(1).Return(movedEnvironment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", movedEnvironment.Id).Times(1).Return(nil, nil),
 
 					mock.EXPECT().Environment(movedEnvironment.Id).Times(1).Return(movedEnvironment, nil),
 					mock.EXPECT().EnvironmentDestroy(movedEnvironment.Id).Times(1),
@@ -381,7 +377,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					IsRemoteBackend:            &isRemoteBackendTrue,
 					VcsPrCommentsEnabled:       new(false),
 				}).Times(1).Return(updatedEnvironmentCopy, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", updatedEnvironment.Id).Times(3).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environmentCopy, nil),        // 1 after create, 1 before update
 					mock.EXPECT().Environment(gomock.Any()).Times(1).Return(updatedEnvironmentCopy, nil), // 1 after update
@@ -439,7 +434,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						PreventAutoDeploy: &truthyFruity,
 					}).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1),
 				)
@@ -652,15 +646,12 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						},
 					}).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(2).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentDeploy(environment.Id, deployRequest).Times(1).Return(client.EnvironmentDeployResponse{
 						Id: "deployment-id",
 					}, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(updatedEnvironment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1),
 				)
@@ -723,7 +714,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						IsRemoteApplyEnabled: environment.IsRemoteApplyEnabled,
 					}).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1),
 				)
@@ -825,9 +815,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						RequiresApproval: environment.RequiresApproval,
 					}).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().EnvironmentUpdate(updatedEnvironment.Id, client.EnvironmentUpdate{
 						Name:                 updatedEnvironment.Name,
 						IsRemoteBackend:      updatedEnvironment.IsRemoteBackend,
@@ -835,9 +823,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						IsRemoteApplyEnabled: updatedEnvironment.IsRemoteApplyEnabled,
 					}).Times(1).Return(updatedEnvironment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(updatedEnvironment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(updatedEnvironment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1),
 				)
@@ -910,7 +896,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 						mock.EXPECT().EnvironmentDeploymentLog(deploymentLog.Id).Times(1).Return(deploymentWithStatus("QUEUED"), nil),
@@ -940,9 +925,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 						mock.EXPECT().EnvironmentDeploymentLog(deploymentLog.Id).Times(1).Return(deploymentWithStatus("CANCELLED"), nil),
@@ -973,9 +956,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 						mock.EXPECT().EnvironmentDeploymentLog(deploymentLog.Id).Times(1).Return(nil, errors.New("error")),
@@ -1006,9 +987,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 						mock.EXPECT().EnvironmentDeploymentLog(deploymentLog.Id).Times(1).Return(deploymentWithStatus("QUEUED"), nil),
@@ -1057,9 +1036,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Do(func(string) {
 							destroyStartTime = time.Now()
@@ -1102,9 +1079,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 						mock.EXPECT().EnvironmentDeploymentLog(deploymentLog.Id).AnyTimes().Return(deploymentWithStatus("WAITING_FOR_USER"), nil),
@@ -1139,7 +1114,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 					)
@@ -1183,7 +1157,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreateWithApproval).Times(1).Return(environmentWithApproval, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environmentWithApproval, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environmentWithApproval, nil),
 						mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(destroyResponse, nil),
 					)
@@ -1232,7 +1205,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreateWithApproval).Times(1).Return(environmentWithApproval, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environmentWithApproval, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environmentWithParkedDestroy, nil),
 					)
 				})
@@ -1274,7 +1246,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 						mock.EXPECT().EnvironmentCreate(environmentCreateWithApproval).Times(1).Return(environmentWithApproval, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(environmentWithApproval, nil),
-						mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 						mock.EXPECT().Environment(environment.Id).Times(1).Return(inactiveEnvironment, nil),
 						mock.EXPECT().EnvironmentMarkAsArchived(environment.Id).Times(1).Return(nil),
 					)
@@ -1324,7 +1295,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 						},
 					}).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentMarkAsArchived(environment.Id).Times(1).Return(nil),
 				)
@@ -1370,7 +1340,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Environment(environment.Id).Times(3).Return(environment, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(3).Return(nil, nil)
 			})
 		})
 
@@ -1406,7 +1375,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					K8sNamespace:    environment.K8sNamespace,
 				}).Times(1).Return(environment, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(client.Environment{}, errors.New("error"))
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
@@ -1486,7 +1454,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					VcsPrCommentsEnabled:       new(true),
 				}).Times(1).Return(updatedEnvironment, nil)
 				mock.EXPECT().EnvironmentStopDriftDetection(environment.Id).Times(1).Return(nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(3).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil),        // 1 after create, 1 before update
 					mock.EXPECT().Environment(gomock.Any()).Times(1).Return(updatedEnvironment, nil), // 1 after update
@@ -1570,7 +1537,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					VcsPrCommentsEnabled:       new(true),
 				}).Times(1).Return(updatedEnvironment, nil)
 				mock.EXPECT().EnvironmentUpdateDriftDetection(environment.Id, client.EnvironmentSchedulingExpression{Cron: updatedDriftDetectionCron, Enabled: true}).Times(1).Return(client.EnvironmentSchedulingExpression{}, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(3).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil),        // 1 after create, 1 before update
 					mock.EXPECT().Environment(gomock.Any()).Times(1).Return(updatedEnvironment, nil), // 1 after update
@@ -1760,7 +1726,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				varTrue := true
 				configurationVariables.ToDelete = &varTrue
 
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(4).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, updatedEnvironment.Id).Times(3).Return(client.ConfigurationChanges{configurationVariables}, nil), // read after create -> on update
 					mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, updatedEnvironment.Id).Times(1).Return(redeployConfigurationVariables, nil),                      // read after create -> on update -> read after update
@@ -1854,7 +1819,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
 
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).Times(1).Return(client.ConfigurationChanges{configurationVariables}, nil) // read after create -> on update -> read after update
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
@@ -1991,7 +1955,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 			}
 
 			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(4).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 					mock.EXPECT().EnvironmentCreate(environmentCreate).Times(1).Return(environment, nil),
@@ -2073,7 +2036,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
 
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).Times(1).Return(client.ConfigurationChanges{configurationVariables}, nil) // read after create -> on update -> read after update
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
@@ -2156,7 +2118,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
 
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).Times(1).Return(client.ConfigurationChanges{configurationVariable2, configurationVariable1}, nil) // read after create -> on update -> read after update
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
@@ -2270,7 +2231,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().EnvironmentDeploy(environment.Id, gomock.Any()).Times(1).Return(client.EnvironmentDeployResponse{
 					Id: "deployment-id",
 				}, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(4).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil), // 1 after create, 1 before update
 					mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, updatedEnvironment.Id).Times(1).Return(client.ConfigurationChanges{configurationVariables}, nil),
@@ -2354,7 +2314,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
 
 				mock.EXPECT().Environment(environment.Id).AnyTimes().Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().Return(nil, nil)
 
 				persisted := false
 
@@ -2466,7 +2425,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
 
 				mock.EXPECT().Environment(environment.Id).AnyTimes().Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().Return(nil, nil)
 
 				// Before the update env0 holds DROP_ME; after it holds ADD_ME.
 				persisted := false
@@ -2657,7 +2615,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 
 				// API returns environment with the fields set
 				mock.EXPECT().Environment(environmentWithAPIFields.Id).Times(1).Return(environmentWithAPIFields, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environmentWithAPIFields.Id).Times(1).Return(nil, nil)
 				mock.EXPECT().Environment(environmentWithAPIFields.Id).Times(1).Return(environmentWithAPIFields, nil)
 				mock.EXPECT().EnvironmentDestroy(environmentWithAPIFields.Id).Times(1)
 			})
@@ -2728,7 +2685,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					Type:  client.TTLTypeDate,
 					Value: updatedEnvironment.LifespanEndAt,
 				}).Times(1).Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", updatedEnvironment.Id).Times(3).Return(nil, nil)
 
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil),        // 1 after create, 1 before update
@@ -2800,7 +2756,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					Type:  client.TTlTypeInfinite,
 					Value: "",
 				}).Times(1).Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", updatedEnvironment.Id).Times(3).Return(nil, nil)
 
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil),        // 1 after create, 1 before update
@@ -2910,7 +2865,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil),            // 1 after create, 1 before update
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environmentAfterUpdate, nil), // 1 after update, 1 before destroy (approval pre-check)
 				)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", updatedEnvironment.Id).Times(3).Return(nil, nil)
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
 			})
 		})
@@ -2976,7 +2930,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil)
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", updatedEnvironment.Id).Times(5).Return(nil, nil)
 				mock.EXPECT().Environment(gomock.Any()).Times(7).Return(environment, nil)
 				mock.EXPECT().EnvironmentDestroy(gomock.Any()).Times(1)
 			})
@@ -3025,7 +2978,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 			for _, environment := range environments {
 				mock.EXPECT().Environment(environment.Id).AnyTimes().Return(environment, nil)
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).AnyTimes().Return(client.ConfigurationChanges{}, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().Return(nil, nil)
 			}
 		}
 
@@ -3161,7 +3113,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 			mock.EXPECT().Template(templateId).Times(1).Return(template, nil)
 			mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(baseEnvironment, nil)
 			mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, baseEnvironment.Id).AnyTimes().Return(client.ConfigurationChanges{}, nil)
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", baseEnvironment.Id).AnyTimes().Return(nil, nil)
 			mock.EXPECT().EnvironmentDestroy(baseEnvironment.Id).Times(1)
 		}
 
@@ -3259,7 +3210,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				DeployRequest:     &client.DeployRequest{BlueprintId: templateId},
 				PreventAutoDeploy: new(true),
 			}).Times(1).Return(baseEnvironment, nil)
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", baseEnvironment.Id).AnyTimes().Return(nil, nil)
 			mock.EXPECT().EnvironmentDestroy(baseEnvironment.Id).Times(1)
 		}
 
@@ -3381,7 +3331,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(2).Return(template, nil)
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
 				mock.EXPECT().Environment(gomock.Any()).Times(1).Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", gomock.Any()).Times(1).Return(nil, nil)
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
 			})
@@ -3502,7 +3451,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					IsRemoteBackend:            &isRemoteBackendFalse,
 					K8sNamespace:               environment.K8sNamespace,
 				}).Times(1).Return(environment, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(2).Return(nil, nil)
 				mock.EXPECT().EnvironmentUpdate(updatedEnvironment.Id, client.EnvironmentUpdate{
 					Name:                       updatedEnvironment.Name,
 					AutoDeployByCustomGlob:     autoDeployByCustomGlobDefault,
@@ -3561,7 +3509,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Environment(gomock.Any()).Times(2).Return(environment, nil) // 1 after create, 1 before update
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(3).Return(nil, nil)
 			})
 		})
 
@@ -3618,12 +3565,10 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(client.Environment{}, http.NewMockFailedResponseError(404)),
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1),
 			)
@@ -3654,9 +3599,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 					mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 					mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(nil, http.NewMockFailedResponseError(statusCode)),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
@@ -3683,7 +3626,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(client.Environment{}, http.NewMockFailedResponseError(404)),
 			)
 			mock.EXPECT().EnvironmentDestroy(gomock.Any()).Times(0)
@@ -3706,7 +3648,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 				mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1).Return(nil, http.NewMockFailedResponseError(404)),
 			)
@@ -3741,7 +3682,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Template(templateId).Times(1).Return(template, nil),
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(archivedEnvironment, nil),
 				mock.EXPECT().Environment(archivedEnvironment.Id).Times(1).Return(archivedEnvironment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", archivedEnvironment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(archivedEnvironment.Id).Times(1).Return(archivedEnvironment, nil),
 				mock.EXPECT().EnvironmentMarkAsArchived(archivedEnvironment.Id).Times(1).Return(http.NewMockFailedResponseError(404)),
 			)
@@ -3766,7 +3706,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 				mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 				mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(archivedEnvironment, nil),
 			)
 			mock.EXPECT().EnvironmentDestroy(gomock.Any()).Times(0)
@@ -3792,7 +3731,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(template, nil),
 					mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-					mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 					mock.EXPECT().Environment(environment.Id).Times(1).Return(undeployedEnvironment, nil),
 					mock.EXPECT().EnvironmentMarkAsArchived(environment.Id).Times(1).Return(nil),
 				)
@@ -3865,7 +3803,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					Name:       envActive.Name,
 					IsArchived: new(true),
 				}).Times(1).Return(envInactive, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", envActive.Id).Times(3).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(envActive, nil),
 					mock.EXPECT().Environment(gomock.Any()).Times(1).Return(envInactive, nil),
@@ -3904,7 +3841,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					Name:       envActive.Name,
 					IsArchived: new(false),
 				}).Times(1).Return(envActive, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", envActive.Id).Times(5).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(envActive, nil),
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(envInactive, nil),
@@ -3932,7 +3868,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
 				mock.EXPECT().Template(templateId).Times(1).Return(inactiveTestTemplate, nil)
 				mock.EXPECT().EnvironmentCreate(baseCreatePayload).Times(1).Return(envActive, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", envActive.Id).Times(3).Return(nil, nil)
 				mock.EXPECT().Environment(gomock.Any()).Times(3).Return(envActive, nil)
 				mock.EXPECT().Environment(envActive.Id).Times(1).Return(envActive, nil)
 				mock.EXPECT().EnvironmentDestroy(envActive.Id).Times(1)
@@ -3968,7 +3903,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					Name:       envActive.Name,
 					IsArchived: new(false),
 				}).Times(1).Return(envActive, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", envActive.Id).Times(5).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(envActive, nil),
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(envInactive, nil),
@@ -4000,7 +3934,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 					Name:       envActive.Name,
 					IsArchived: new(true),
 				}).Times(1).Return(envInactive, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", envActive.Id).Times(3).Return(nil, nil)
 				gomock.InOrder(
 					mock.EXPECT().Environment(gomock.Any()).Times(2).Return(envActive, nil),
 					mock.EXPECT().Environment(gomock.Any()).Times(1).Return(envInactive, nil),
@@ -4027,7 +3960,6 @@ func TestUnitEnvironmentResource(t *testing.T) {
 			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
 				mock.EXPECT().Template(templateId).Times(1).Return(inactiveTestTemplate, nil)
 				mock.EXPECT().EnvironmentCreate(baseCreatePayload).Times(1).Return(envActive, nil)
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", envActive.Id).Times(3).Return(nil, nil)
 				mock.EXPECT().Environment(gomock.Any()).Times(3).Return(envActive, nil)
 				mock.EXPECT().Environment(envActive.Id).Times(1).Return(envActive, nil)
 				mock.EXPECT().EnvironmentDestroy(envActive.Id).Times(1)
@@ -4321,18 +4253,15 @@ func TestUnitEnvironmentWithoutTemplateResource(t *testing.T) {
 
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(template, nil),
 
 				// Step2
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(template, nil),
 
 				// Update
 				mock.EXPECT().TemplateUpdate(template.Id, templateUpdatePayload).Times(1).Return(updatedTemplate, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().EnvironmentDeploy(environment.Id, client.DeployRequest{
 					BlueprintId:       template.Id,
 					BlueprintRevision: updatedTemplate.Revision,
@@ -4342,18 +4271,15 @@ func TestUnitEnvironmentWithoutTemplateResource(t *testing.T) {
 
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(updatedTemplate, nil),
 
 				// Step3
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(updatedTemplate, nil),
 
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(updatedTemplate, nil),
 
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
@@ -4389,17 +4315,14 @@ func TestUnitEnvironmentWithoutTemplateResource(t *testing.T) {
 
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(template, nil),
 
 				// Import
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(template, nil),
 
 				// Read
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Template(template.Id).Times(1).Return(template, nil),
 
 				// Destroy
@@ -4490,7 +4413,6 @@ func TestUnitEnvironmentWithoutTemplateResource(t *testing.T) {
 			mock.EXPECT().EnvironmentCreateWithoutTemplate(gomock.Any()).Times(1).Return(environmentWithBluePrint, nil)
 			mock.EXPECT().Environment(environment.Id).AnyTimes().Return(deployingEnvironment, nil)
 			mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).AnyTimes().Return(client.ConfigurationChanges{}, nil)
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().Return(nil, nil)
 			// The single-use template is read back on every read, never for an assignment check.
 			mock.EXPECT().Template(template.Id).AnyTimes().Return(template, nil)
 			mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
@@ -4764,17 +4686,14 @@ func TestUnitEnvironmentWithSubEnvironment(t *testing.T) {
 				// Read after create
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeWorkflow, environment.Id).Times(1).Return(client.ConfigurationChanges{configurationVariable}, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, subEnvironmentWithId.Id).Times(1).Return(subEnvironment.Configuration, nil),
 
 				// Read before update
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeWorkflow, environment.Id).Times(1).Return(client.ConfigurationChanges{configurationVariable}, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, subEnvironmentWithId.Id).Times(1).Return(subEnvironment.Configuration, nil),
 
 				// Deploy on update
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, subEnvironmentWithId.Id).Times(1).Return(subEnvironment.Configuration, nil),
 				mock.EXPECT().EnvironmentDeploy(environment.Id, deployRequest).Times(1).Return(client.EnvironmentDeployResponse{
@@ -4783,7 +4702,6 @@ func TestUnitEnvironmentWithSubEnvironment(t *testing.T) {
 
 				// Read after update
 				mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil),
-				mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil),
 				mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, subEnvironmentWithId.Id).Times(1).Return(updatedSubEnvironment.Configuration, nil),
 
 				// Destroy
@@ -4873,7 +4791,6 @@ func TestUnitEnvironmentWithSubEnvironment(t *testing.T) {
 
 			mock.EXPECT().Environment(workflowEnvironment.Id).AnyTimes().Return(workflowEnvironment, nil)
 			mock.EXPECT().ConfigurationVariablesByScope(client.ScopeWorkflow, workflowEnvironment.Id).AnyTimes().Return(client.ConfigurationChanges{}, nil)
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", workflowEnvironment.Id).AnyTimes().Return(nil, nil)
 
 			persisted := false
 
@@ -4988,7 +4905,6 @@ func TestUnitEnvironmentWithSubEnvironment(t *testing.T) {
 			func(_ string) (client.Environment, error) { return environment(), nil },
 		)
 		mock.EXPECT().ConfigurationVariablesByScope(client.ScopeWorkflow, fixture.environment.Id).AnyTimes().Return(client.ConfigurationChanges{}, nil)
-		mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", fixture.environment.Id).AnyTimes().Return(nil, nil)
 		mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, gomock.Any()).AnyTimes().DoAndReturn(
 			func(_ client.Scope, subEnvironmentId string) ([]client.ConfigurationVariable, error) {
 				if variable, ok := fixture.variables[subEnvironmentId]; ok {
@@ -5492,8 +5408,6 @@ func TestUnitEnvironmentTags(t *testing.T) {
 			"owner":       nil,
 		}).Times(1).Return(updatedEnvironment, nil)
 
-		mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(3).Return(nil, nil)
-
 		gomock.InOrder(
 			mock.EXPECT().Environment(environment.Id).Times(2).Return(environment, nil),        // 1 after create, 1 before update
 			mock.EXPECT().Environment(environment.Id).Times(1).Return(updatedEnvironment, nil), // 1 after update
@@ -5504,7 +5418,7 @@ func TestUnitEnvironmentTags(t *testing.T) {
 	})
 }
 
-func TestUnitEnvironmentWithoutConfigurationBlockSkipsConfigurationRead(t *testing.T) {
+func TestUnitEnvironmentRemovingVariableSetsUnassignsThem(t *testing.T) {
 	resourceType := "env0_environment"
 	resourceName := "test"
 	accessor := resourceAccessor(resourceType, resourceName)
@@ -5518,6 +5432,73 @@ func TestUnitEnvironmentWithoutConfigurationBlockSkipsConfigurationRead(t *testi
 		},
 	}
 
+	variableSet := client.ConfigurationSet{Id: "vs-1", AssignmentScope: "environment"}
+	assignedSets := []client.ConfigurationSet{variableSet}
+
+	testCase := resource.TestCase{
+		Steps: []resource.TestStep{
+			{
+				Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+					"name":          environment.Name,
+					"project_id":    environment.ProjectId,
+					"template_id":   environment.LatestDeploymentLog.BlueprintId,
+					"force_destroy": true,
+					"variable_sets": []string{variableSet.Id},
+				}),
+				Check: resource.TestCheckResourceAttr(accessor, "variable_sets.0", variableSet.Id),
+			},
+			{
+				Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+					"name":          environment.Name,
+					"project_id":    environment.ProjectId,
+					"template_id":   environment.LatestDeploymentLog.BlueprintId,
+					"force_destroy": true,
+				}),
+				Check: resource.TestCheckResourceAttr(accessor, "variable_sets.#", "0"),
+			},
+		},
+	}
+
+	runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+		mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(client.Template{ProjectId: environment.ProjectId}, nil)
+		mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
+		mock.EXPECT().Environment(environment.Id).AnyTimes().Return(environment, nil)
+		mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().DoAndReturn(func(string, string) ([]client.ConfigurationSet, error) {
+			return assignedSets, nil
+		})
+		mock.EXPECT().EnvironmentDeploy(environment.Id, client.DeployRequest{
+			BlueprintId: environment.LatestDeploymentLog.BlueprintId,
+			ConfigurationSetChanges: &client.ConfigurationSetChanges{
+				Unassign: []string{variableSet.Id},
+			},
+		}).Times(1).DoAndReturn(func(string, client.DeployRequest) (client.EnvironmentDeployResponse, error) {
+			assignedSets = nil
+
+			return client.EnvironmentDeployResponse{Id: "deployment-id"}, nil
+		})
+		mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
+	})
+}
+
+func TestUnitEnvironmentWithoutConfigurationOrVariableSetsSkipsTheirReads(t *testing.T) {
+	resourceType := "env0_environment"
+	resourceName := "test"
+	accessor := resourceAccessor(resourceType, resourceName)
+
+	environment := client.Environment{
+		Id:        uuid.New().String(),
+		Name:      "my-environment",
+		ProjectId: "project-id",
+		LatestDeploymentLog: client.DeploymentLog{
+			BlueprintId: "template-id",
+		},
+	}
+
+	redeployedEnvironment := environment
+	redeployedEnvironment.LatestDeploymentLog = client.DeploymentLog{BlueprintId: "new-template-id"}
+
+	currentEnvironment := environment
+
 	testCase := resource.TestCase{
 		Steps: []resource.TestStep{
 			{
@@ -5527,14 +5508,26 @@ func TestUnitEnvironmentWithoutConfigurationBlockSkipsConfigurationRead(t *testi
 					"template_id":   environment.LatestDeploymentLog.BlueprintId,
 					"force_destroy": true,
 				}),
-				Check: resource.TestCheckNoResourceAttr(accessor, "configuration.#"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr(accessor, "configuration.#"),
+					resource.TestCheckNoResourceAttr(accessor, "variable_sets.#"),
+				),
+			},
+			{
+				Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+					"name":          environment.Name,
+					"project_id":    environment.ProjectId,
+					"template_id":   redeployedEnvironment.LatestDeploymentLog.BlueprintId,
+					"force_destroy": true,
+				}),
+				Check: resource.TestCheckNoResourceAttr(accessor, "variable_sets.#"),
 			},
 			{
 				ResourceName:            accessor,
 				ImportState:             true,
 				ImportStateId:           environment.Id,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"force_destroy", "vcs_pr_comments_enabled"},
+				ImportStateVerifyIgnore: []string{"force_destroy", "vcs_pr_comments_enabled", "deployment_id"},
 			},
 		},
 	}
@@ -5542,9 +5535,18 @@ func TestUnitEnvironmentWithoutConfigurationBlockSkipsConfigurationRead(t *testi
 	runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
 		mock.EXPECT().Template(environment.LatestDeploymentLog.BlueprintId).Times(1).Return(client.Template{ProjectId: environment.ProjectId}, nil)
 		mock.EXPECT().EnvironmentCreate(gomock.Any()).Times(1).Return(environment, nil)
-		mock.EXPECT().Environment(environment.Id).AnyTimes().Return(environment, nil)
-		mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).AnyTimes().Return(nil, nil)
+		mock.EXPECT().Environment(environment.Id).AnyTimes().DoAndReturn(func(string) (client.Environment, error) {
+			return currentEnvironment, nil
+		})
+		mock.EXPECT().EnvironmentDeploy(environment.Id, client.DeployRequest{
+			BlueprintId: redeployedEnvironment.LatestDeploymentLog.BlueprintId,
+		}).Times(1).DoAndReturn(func(string, client.DeployRequest) (client.EnvironmentDeployResponse, error) {
+			currentEnvironment = redeployedEnvironment
+
+			return client.EnvironmentDeployResponse{Id: "deployment-id"}, nil
+		})
 		mock.EXPECT().ConfigurationVariablesByScope(gomock.Any(), gomock.Any()).Times(0)
+		mock.EXPECT().ConfigurationSetsAssignments(gomock.Any(), gomock.Any()).Times(0)
 		mock.EXPECT().EnvironmentDestroy(environment.Id).Times(1)
 	})
 }
@@ -5637,7 +5639,6 @@ func TestUnitEnvironmentIsRequiredDeprecated(t *testing.T) {
 			apiReturnedVar.IsRequired = new(true)
 
 			mock.EXPECT().ConfigurationVariablesByScope(client.ScopeEnvironment, environment.Id).Times(1).Return(client.ConfigurationChanges{apiReturnedVar}, nil)
-			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", environment.Id).Times(1).Return(nil, nil)
 			mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
 
 			mock.EXPECT().Environment(environment.Id).Times(1).Return(environment, nil)
