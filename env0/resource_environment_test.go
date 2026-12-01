@@ -3224,6 +3224,124 @@ func TestUnitEnvironmentResource(t *testing.T) {
 		})
 	}
 
+	testTemplateChangeValidation := func() {
+		newTemplateId := "new-template-id"
+
+		baseEnvironment := client.Environment{
+			Id:        environment.Id,
+			Name:      "my-environment",
+			ProjectId: "project-id",
+			LatestDeploymentLog: client.DeploymentLog{
+				BlueprintId: templateId,
+			},
+		}
+
+		deployedEnvironment := baseEnvironment
+		deployedEnvironment.LatestDeploymentLog = client.DeploymentLog{
+			BlueprintId: newTemplateId,
+		}
+
+		config := func(templateId string, preventAutoDeploy bool) string {
+			return resourceConfigCreate(resourceType, resourceName, map[string]any{
+				"name":                baseEnvironment.Name,
+				"project_id":          baseEnvironment.ProjectId,
+				"template_id":         templateId,
+				"prevent_auto_deploy": preventAutoDeploy,
+				"force_destroy":       true,
+			})
+		}
+
+		expectCreate := func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().Template(templateId).Times(1).Return(template, nil)
+			mock.EXPECT().EnvironmentCreate(client.EnvironmentCreate{
+				Name:              baseEnvironment.Name,
+				ProjectId:         baseEnvironment.ProjectId,
+				DeployRequest:     &client.DeployRequest{BlueprintId: templateId},
+				PreventAutoDeploy: new(true),
+			}).Times(1).Return(baseEnvironment, nil)
+			mock.EXPECT().ConfigurationSetsAssignments("ENVIRONMENT", baseEnvironment.Id).AnyTimes().Return(nil, nil)
+			mock.EXPECT().EnvironmentDestroy(baseEnvironment.Id).Times(1)
+		}
+
+		t.Run("create with prevent_auto_deploy plans and applies", func(t *testing.T) {
+			testCase := resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config: config(templateId, true),
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(accessor, "template_id", templateId),
+							resource.TestCheckResourceAttr(accessor, "prevent_auto_deploy", "true"),
+						),
+					},
+				},
+			}
+
+			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+				expectCreate(mock)
+				mock.EXPECT().Environment(baseEnvironment.Id).AnyTimes().Return(baseEnvironment, nil)
+			})
+		})
+
+		t.Run("template_id change fails at plan while prevent_auto_deploy is true", func(t *testing.T) {
+			testCase := resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config: config(templateId, true),
+					},
+					{
+						Config:      config(newTemplateId, true),
+						ExpectError: regexp.MustCompile("template_id is applied by a deployment, and prevent_auto_deploy is true. Set prevent_auto_deploy to false in the same apply"),
+					},
+				},
+			}
+
+			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+				expectCreate(mock)
+				mock.EXPECT().Environment(baseEnvironment.Id).AnyTimes().Return(baseEnvironment, nil)
+			})
+		})
+
+		t.Run("template_id change deploys when prevent_auto_deploy turns false in the same apply", func(t *testing.T) {
+			testCase := resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config: config(templateId, true),
+					},
+					{
+						Config: config(newTemplateId, false),
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(accessor, "template_id", newTemplateId),
+							resource.TestCheckResourceAttr(accessor, "prevent_auto_deploy", "false"),
+							resource.TestCheckResourceAttr(accessor, "deployment_id", "deployment-id"),
+						),
+					},
+				},
+			}
+
+			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+				expectCreate(mock)
+
+				deployed := false
+
+				mock.EXPECT().Environment(baseEnvironment.Id).AnyTimes().DoAndReturn(func(_ string) (client.Environment, error) {
+					if deployed {
+						return deployedEnvironment, nil
+					}
+
+					return baseEnvironment, nil
+				})
+
+				mock.EXPECT().EnvironmentDeploy(baseEnvironment.Id, client.DeployRequest{
+					BlueprintId: newTemplateId,
+				}).Times(1).DoAndReturn(func(_ string, _ client.DeployRequest) (client.EnvironmentDeployResponse, error) {
+					deployed = true
+
+					return client.EnvironmentDeployResponse{Id: "deployment-id"}, nil
+				})
+			})
+		})
+	}
+
 	testValidationFailures := func() {
 		t.Run("Failure in validation while glob is enabled and pathChanges no", func(t *testing.T) {
 			autoDeployWithCustomGlobEnabled := resource.TestCase{
@@ -3923,6 +4041,7 @@ func TestUnitEnvironmentResource(t *testing.T) {
 	testForceDestroy()
 	testReplaceValidation()
 	testMoveValidation()
+	testTemplateChangeValidation()
 	testValidationFailures()
 	testApiFailures()
 	testIsInactive()
