@@ -3,6 +3,8 @@ package client
 //go:generate mockgen -destination=api_client_mock.go -package=client . ApiClientInterface
 
 import (
+	"sync"
+
 	"github.com/env0/terraform-provider-env0/client/http"
 )
 
@@ -10,6 +12,7 @@ type ApiClient struct {
 	http                  http.HttpClientInterface
 	apiEndpoint           string
 	cachedOrganizationId  string
+	organizationIdMu      sync.Mutex
 	defaultOrganizationId string
 	memoizedGetTeams      func(string) ([]Team, error)
 	templateCache         *templateCache

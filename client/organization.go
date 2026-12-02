@@ -61,7 +61,12 @@ func (client *ApiClient) Organization() (Organization, error) {
 	return result[0], nil
 }
 
+// OrganizationId is called from parallel resource reads and the batch loaders, so the cache is
+// locked. Holding the lock through the lookup also makes concurrent first calls share one GET.
 func (client *ApiClient) OrganizationId() (string, error) {
+	client.organizationIdMu.Lock()
+	defer client.organizationIdMu.Unlock()
+
 	if client.cachedOrganizationId != "" {
 		return client.cachedOrganizationId, nil
 	}
