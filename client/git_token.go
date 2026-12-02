@@ -18,6 +18,15 @@ type GitTokenCreatePayloadWith struct {
 	Type           string `json:"type"`
 }
 
+type GitTokenUpdatePayload struct {
+	Value string `json:"value"`
+}
+
+type GitTokenUpdatePayloadWith struct {
+	GitTokenUpdatePayload
+	OrganizationId string `json:"organizationId"`
+}
+
 func (client *ApiClient) GitTokenCreate(payload GitTokenCreatePayload) (*GitToken, error) {
 	organizationId, err := client.OrganizationId()
 	if err != nil {
@@ -32,6 +41,25 @@ func (client *ApiClient) GitTokenCreate(payload GitTokenCreatePayload) (*GitToke
 
 	var result GitToken
 	if err := client.http.Post("/tokens", payloadWith, &result); err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+func (client *ApiClient) GitTokenUpdate(id string, payload GitTokenUpdatePayload) (*GitToken, error) {
+	organizationId, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	payloadWith := GitTokenUpdatePayloadWith{
+		GitTokenUpdatePayload: payload,
+		OrganizationId:        organizationId,
+	}
+
+	var result GitToken
+	if err := client.http.Put("/tokens/"+id, payloadWith, &result); err != nil {
 		return nil, err
 	}
 

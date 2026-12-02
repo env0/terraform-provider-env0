@@ -106,6 +106,7 @@ type ApiClientInterface interface {
 	GitToken(id string) (*GitToken, error)
 	GitTokens() ([]GitToken, error)
 	GitTokenCreate(payload GitTokenCreatePayload) (*GitToken, error)
+	GitTokenUpdate(id string, payload GitTokenUpdatePayload) (*GitToken, error)
 	GitTokenDelete(id string) error
 	ApiKeyCreate(payload ApiKeyCreatePayload) (*ApiKey, error)
 	ApiKeyDelete(id string) error
