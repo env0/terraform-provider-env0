@@ -252,6 +252,10 @@ func (client *ApiClient) TemplateCreate(payload TemplateCreatePayload) (Template
 }
 
 func (client *ApiClient) Template(id string) (Template, error) {
+	return client.templateLoader.get(id)
+}
+
+func (client *ApiClient) template(id string) (Template, error) {
 	var result Template
 
 	err := client.http.Get("/blueprints/"+id, nil, &result)
@@ -262,12 +266,38 @@ func (client *ApiClient) Template(id string) (Template, error) {
 	return result, nil
 }
 
+// templatesByIds returns the organization's templates among ids, single-use ones included, in the
+// shape of the single GET.
+func (client *ApiClient) templatesByIds(ids []string) (map[string]Template, error) {
+	organizationId, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	var result []Template
+
+	err = client.http.Get("/blueprints", map[string]string{
+		"organizationId": organizationId,
+		"ids":            strings.Join(ids, ","),
+	}, &result)
+	if err != nil {
+		return nil, err
+	}
+
+	templates := make(map[string]Template, len(result))
+	for _, template := range result {
+		templates[template.Id] = template
+	}
+
+	return templates, nil
+}
+
 // CachedTemplate is Template, cached for the rest of the provider run and dropped when this
 // client changes the template. It is for env0_template_project_assignment only: other callers
 // read blueprints that change through other endpoints (environments, approval policies).
 // Callers must not modify the returned template's slices.
 func (client *ApiClient) CachedTemplate(id string) (Template, error) {
-	return client.templateCache.get(id, client.Template)
+	return client.templateCache.get(id, client.template)
 }
 
 func (client *ApiClient) TemplateDelete(id string) error {

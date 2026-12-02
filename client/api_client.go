@@ -13,6 +13,8 @@ type ApiClient struct {
 	defaultOrganizationId string
 	memoizedGetTeams      func(string) ([]Team, error)
 	templateCache         *templateCache
+	environmentLoader     *batchLoader[Environment]
+	templateLoader        *batchLoader[Template]
 }
 
 type ApiClientInterface interface {
@@ -206,6 +208,8 @@ func NewApiClient(client http.HttpClientInterface, defaultOrganizationId string,
 	}
 
 	apiClient.memoizedGetTeams = memoize(apiClient.GetTeams)
+	apiClient.environmentLoader = newBatchLoader(apiClient.environmentsByIds, apiClient.environment)
+	apiClient.templateLoader = newBatchLoader(apiClient.templatesByIds, apiClient.template)
 
 	return apiClient
 }

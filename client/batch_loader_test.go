@@ -1,0 +1,305 @@
+package client
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/env0/terraform-provider-env0/client/http"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
+)
+
+type fakeFetches struct {
+	mu      sync.Mutex
+	calls   int
+	batches [][]string
+	singles []string
+	missing map[string]bool
+	failAll bool
+	// unfiltered answers a list call with an id that wasn't asked for, like an API without the filter.
+	unfiltered bool
+	// gate, when set, holds the next call until it is closed.
+	gate chan struct{}
+	held bool
+}
+
+func (f *fakeFetches) record(batch []string, single string) {
+	f.mu.Lock()
+	f.calls++
+	hold := f.gate != nil && !f.held
+	f.held = f.held || hold
+
+	if batch != nil {
+		f.batches = append(f.batches, batch)
+	} else {
+		f.singles = append(f.singles, single)
+	}
+	f.mu.Unlock()
+
+	if hold {
+		<-f.gate
+	}
+}
+
+// holdNext makes the next call wait until the returned func releases it.
+func (f *fakeFetches) holdNext() func() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.gate = make(chan struct{})
+	f.held = false
+
+	return func() { close(f.gate) }
+}
+
+func (f *fakeFetches) holding() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.held
+}
+
+func (f *fakeFetches) fetchMany(ids []string) (map[string]string, error) {
+	f.record(ids, "")
+
+	if f.failAll {
+		return nil, errors.New("list failed")
+	}
+
+	items := map[string]string{}
+
+	for _, id := range ids {
+		if !f.missing[id] {
+			items[id] = "batched " + id
+		}
+	}
+
+	if f.unfiltered {
+		items["not-requested"] = "batched not-requested"
+	}
+
+	return items, nil
+}
+
+func (f *fakeFetches) fetchOne(id string) (string, error) {
+	f.record(nil, id)
+
+	if f.missing[id] {
+		return "", errors.New("not found")
+	}
+
+	return "single " + id, nil
+}
+
+func (l *batchLoader[T]) waiting() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	count := 0
+	for _, waiters := range l.waiters {
+		count += len(waiters)
+	}
+
+	return count
+}
+
+// getConcurrently holds the loader's first call (a lone read of "first") on a gate, starts one
+// read per id, waits until all of them wait behind it, then releases the gate.
+func getConcurrently(t *testing.T, f *fakeFetches, loader *batchLoader[string], ids []string) map[string]string {
+	t.Helper()
+
+	release := f.holdNext()
+
+	var (
+		wg      sync.WaitGroup
+		mu      sync.Mutex
+		results = map[string]string{}
+	)
+
+	get := func(id string) {
+		item, err := loader.get(id)
+		if err != nil {
+			item = "error: " + err.Error()
+		}
+
+		mu.Lock()
+		defer mu.Unlock()
+
+		results[id] = item
+	}
+
+	wg.Go(func() { get("first") })
+	require.Eventually(t, f.holding, 5*time.Second, time.Millisecond)
+
+	for _, id := range ids {
+		wg.Go(func() { get(id) })
+	}
+
+	require.Eventually(t, func() bool { return loader.waiting() == len(ids) }, 5*time.Second, time.Millisecond)
+	release()
+	wg.Wait()
+
+	return results
+}
+
+func TestBatchLoader(t *testing.T) {
+	t.Run("a lone read sends the single GET", func(t *testing.T) {
+		f := &fakeFetches{}
+		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+
+		item, err := loader.get("a")
+
+		require.NoError(t, err)
+		assert.Equal(t, "single a", item)
+		assert.Empty(t, f.batches)
+		assert.Equal(t, []string{"a"}, f.singles)
+	})
+
+	t.Run("N concurrent reads send ceil(N/100) list calls", func(t *testing.T) {
+		f := &fakeFetches{}
+		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+
+		ids := make([]string, 250)
+		for i := range ids {
+			ids[i] = fmt.Sprintf("id-%d", i)
+		}
+
+		results := getConcurrently(t, f, loader, ids)
+
+		require.Len(t, f.batches, 3)
+		assert.Len(t, f.batches[0], 100)
+		assert.Len(t, f.batches[1], 100)
+		assert.Len(t, f.batches[2], 50)
+		assert.Equal(t, []string{"first"}, f.singles)
+
+		for _, id := range ids {
+			assert.Equal(t, "batched "+id, results[id])
+		}
+	})
+
+	t.Run("an id missing from the list falls back to the single GET", func(t *testing.T) {
+		f := &fakeFetches{missing: map[string]bool{"deleted": true}}
+		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+
+		results := getConcurrently(t, f, loader, []string{"visible", "deleted"})
+
+		require.Len(t, f.batches, 1)
+		assert.ElementsMatch(t, []string{"visible", "deleted"}, f.batches[0])
+		assert.ElementsMatch(t, []string{"first", "deleted"}, f.singles)
+		assert.Equal(t, "batched visible", results["visible"])
+		// Only the single GET decides that an id is gone.
+		assert.Equal(t, "error: not found", results["deleted"])
+	})
+
+	for name, f := range map[string]*fakeFetches{
+		"a failed list call":   {failAll: true},
+		"an unfiltered answer": {unfiltered: true},
+	} {
+		t.Run(name+" falls back to the single GET and stops batching", func(t *testing.T) {
+			loader := newBatchLoader(f.fetchMany, f.fetchOne)
+
+			results := getConcurrently(t, f, loader, []string{"a", "b"})
+
+			assert.ElementsMatch(t, []string{"first", "a", "b"}, f.singles)
+			assert.Equal(t, "single a", results["a"])
+			assert.Equal(t, "single b", results["b"])
+
+			// With batching still on, these would queue behind the held read and go out as a list call.
+			release := f.holdNext()
+
+			var (
+				wg   sync.WaitGroup
+				done atomic.Int32
+			)
+
+			wg.Go(func() { _, _ = loader.get("held") })
+			require.Eventually(t, f.holding, 5*time.Second, time.Millisecond)
+
+			for _, id := range []string{"c", "d", "e"} {
+				wg.Go(func() {
+					_, _ = loader.get(id)
+					done.Add(1)
+				})
+			}
+
+			require.Eventually(t, func() bool { return int(done.Load())+loader.waiting() == 3 }, 5*time.Second, time.Millisecond)
+			release()
+			wg.Wait()
+
+			assert.Len(t, f.batches, 1)
+			assert.ElementsMatch(t, []string{"first", "a", "b", "held", "c", "d", "e"}, f.singles)
+		})
+	}
+
+	t.Run("concurrent reads of one id send it once", func(t *testing.T) {
+		f := &fakeFetches{}
+		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+		release := f.holdNext()
+
+		var wg sync.WaitGroup
+
+		wg.Go(func() { _, _ = loader.get("first") })
+		require.Eventually(t, f.holding, 5*time.Second, time.Millisecond)
+
+		for range 5 {
+			wg.Go(func() {
+				item, err := loader.get("same")
+				assert.NoError(t, err)
+				assert.Equal(t, "single same", item)
+			})
+		}
+
+		require.Eventually(t, func() bool { return loader.waiting() == 5 }, 5*time.Second, time.Millisecond)
+		release()
+		wg.Wait()
+
+		assert.Empty(t, f.batches)
+		assert.Equal(t, []string{"first", "same"}, f.singles)
+	})
+}
+
+func TestListCallsByIds(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mockHttp := http.NewMockHttpClientInterface(ctrl)
+	apiClient := NewApiClient(mockHttp, "", "").(*ApiClient)
+	apiClient.cachedOrganizationId = "org-id"
+
+	t.Run("environments", func(t *testing.T) {
+		mockHttp.EXPECT().
+			Get("/environments", map[string]string{
+				"organizationId": "org-id",
+				"ids":            "a,b",
+				"excludeFields":  environmentExcludeFields,
+				"limit":          "100",
+			}, gomock.Any()).
+			Do(func(path string, params any, response *[]Environment) {
+				*response = []Environment{{Id: "a", Name: "env a"}}
+			})
+
+		environments, err := apiClient.environmentsByIds([]string{"a", "b"})
+
+		require.NoError(t, err)
+		assert.Equal(t, map[string]Environment{"a": {Id: "a", Name: "env a"}}, environments)
+	})
+
+	t.Run("templates", func(t *testing.T) {
+		mockHttp.EXPECT().
+			Get("/blueprints", map[string]string{
+				"organizationId": "org-id",
+				"ids":            "a,b",
+			}, gomock.Any()).
+			Do(func(path string, params any, response *[]Template) {
+				*response = []Template{{Id: "b", Name: "template b"}}
+			})
+
+		templates, err := apiClient.templatesByIds([]string{"a", "b"})
+
+		require.NoError(t, err)
+		assert.Equal(t, map[string]Template{"b": {Id: "b", Name: "template b"}}, templates)
+	})
+}
