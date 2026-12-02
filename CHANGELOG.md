@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.0](https://github.com/env0/terraform-provider-env0/compare/v1.39.1...v1.40.0) (2026-12-01)
+
+
+### Features
+
+* Accept AZURE_STORAGE in env0_log_forwarding (APO-1765) ([#1191](https://github.com/env0/terraform-provider-env0/issues/1191)) ([24231e0](https://github.com/env0/terraform-provider-env0/commit/24231e014241934a2c979c9bff13c8f2b1a6a9ff))
+
 ## [1.39.1](https://github.com/env0/terraform-provider-env0/compare/v1.39.0...v1.39.1) (2026-11-30)
 
 
