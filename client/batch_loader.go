@@ -6,8 +6,9 @@ import (
 	"sync/atomic"
 )
 
-// maxBatchIds is the most ids the environments and blueprints ids filters accept in one call.
-const maxBatchIds = 100
+// maxBatchIds caps the ids in one list call. The ids filters accept up to 100, but every environment
+// carries its deployment output, and 25 keeps a response well under the API's 6 MB cap.
+const maxBatchIds = 25
 
 // read returns the item with this id.
 type read[T any] func(id string) (T, error)

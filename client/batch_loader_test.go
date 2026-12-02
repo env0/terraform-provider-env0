@@ -196,11 +196,11 @@ func TestBatchLoader(t *testing.T) {
 		assert.ElementsMatch(t, []string{"held", "a", "b", "c"}, f.singles)
 	})
 
-	t.Run("N concurrent reads send ceil(N/100) list calls", func(t *testing.T) {
+	t.Run("N concurrent reads send ceil(N/25) list calls", func(t *testing.T) {
 		f := &fakeFetches{}
 		loader := newBatchLoader(f.fetchMany, f.fetchOne, rateLimited)
 
-		ids := make([]string, 250)
+		ids := make([]string, 60)
 		for i := range ids {
 			ids[i] = fmt.Sprintf("id-%d", i)
 		}
@@ -208,9 +208,9 @@ func TestBatchLoader(t *testing.T) {
 		results := getConcurrently(t, f, loader, ids)
 
 		require.Len(t, f.batches, 3)
-		assert.Len(t, f.batches[0], 100)
-		assert.Len(t, f.batches[1], 100)
-		assert.Len(t, f.batches[2], 50)
+		assert.Len(t, f.batches[0], 25)
+		assert.Len(t, f.batches[1], 25)
+		assert.Len(t, f.batches[2], 10)
 		assert.Equal(t, []string{"first"}, f.singles)
 
 		for _, id := range ids {
@@ -317,7 +317,7 @@ func TestListCallsByIds(t *testing.T) {
 				"organizationId": "org-id",
 				"ids":            "a,b",
 				"excludeFields":  environmentExcludeFields,
-				"limit":          "100",
+				"limit":          "25",
 			}, gomock.Any()).
 			Do(func(path string, params any, response *[]Environment) {
 				*response = []Environment{{Id: "a", Name: "env a"}}
