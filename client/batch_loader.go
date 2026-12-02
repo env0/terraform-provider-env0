@@ -3,46 +3,53 @@ package client
 import (
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 // maxBatchIds is the most ids the environments and blueprints ids filters accept in one call.
 const maxBatchIds = 100
 
-// batchLoader groups concurrent reads by id into list calls filtered by ids. Terraform refreshes
-// resources in parallel, and N single GETs otherwise cost N requests of the provider's rate limit.
-// The first read is sent at once. Reads that arrive while a call is in flight queue up and go out
-// together in the next one, so a batch grows with the load and a lone read waits for nothing.
+// read returns the item with this id.
+type read[T any] func(id string) (T, error)
+
+// batchLoader groups concurrent reads by id into list calls filtered by ids, once the rate limit has
+// held requests back. From then on the run (a refresh of a large state) is bound by the limit, and
+// N single GETs cost N of its slots. Before that a read sends its single GET at once: a batched
+// read waits for the call in flight, which costs more than the request it saves.
+//
+// Batched reads that arrive while a call is in flight queue up and go out together in the next
+// one, so a batch grows with the load.
 type batchLoader[T any] struct {
-	fetchMany func(ids []string) (map[string]T, error)
-	fetchOne  func(id string) (T, error)
+	fetchMany   func(ids []string) (map[string]T, error)
+	fetchOne    read[T]
+	rateLimited func() bool
+	// disabled is set once a list call fails or comes back unfiltered: the API, or this API key,
+	// can't serve the ids filter, so the rest of the run doesn't pay for both calls.
+	disabled atomic.Bool
 
 	mu      sync.Mutex
 	queue   []string
-	waiters map[string][]chan func(id string) (T, error)
+	waiters map[string][]chan read[T]
 	sending bool
-	// disabled is set once a list call fails: the API, or this API key, can't serve the ids
-	// filter, so the rest of the run reads with the single GET instead of paying for both.
-	disabled bool
 }
 
-func newBatchLoader[T any](fetchMany func(ids []string) (map[string]T, error), fetchOne func(id string) (T, error)) *batchLoader[T] {
+func newBatchLoader[T any](fetchMany func(ids []string) (map[string]T, error), fetchOne read[T], rateLimited func() bool) *batchLoader[T] {
 	return &batchLoader[T]{
-		fetchMany: fetchMany,
-		fetchOne:  fetchOne,
-		waiters:   map[string][]chan func(id string) (T, error){},
+		fetchMany:   fetchMany,
+		fetchOne:    fetchOne,
+		rateLimited: rateLimited,
+		waiters:     map[string][]chan read[T]{},
 	}
 }
 
 func (l *batchLoader[T]) get(id string) (T, error) {
-	resolved := make(chan func(id string) (T, error), 1)
-
-	l.mu.Lock()
-
-	if l.disabled {
-		l.mu.Unlock()
-
+	if l.disabled.Load() || !l.rateLimited() {
 		return l.fetchOne(id)
 	}
+
+	resolved := make(chan read[T], 1)
+
+	l.mu.Lock()
 
 	if _, queued := l.waiters[id]; !queued {
 		l.queue = append(l.queue, id)
@@ -76,18 +83,16 @@ func (l *batchLoader[T]) send() {
 		ids := slices.Clone(l.queue[:min(len(l.queue), maxBatchIds)])
 		l.queue = l.queue[len(ids):]
 
-		var waiters []chan func(id string) (T, error)
+		var waiters []chan read[T]
 
 		for _, id := range ids {
 			waiters = append(waiters, l.waiters[id]...)
 			delete(l.waiters, id)
 		}
 
-		disabled := l.disabled
-
 		l.mu.Unlock()
 
-		resolve := l.load(ids, disabled)
+		resolve := l.load(ids)
 
 		for _, waiter := range waiters {
 			waiter <- resolve
@@ -97,8 +102,8 @@ func (l *batchLoader[T]) send() {
 
 // load returns how each of ids is read. A lone id keeps the single GET: it costs one call either
 // way, and the list endpoint may have a lower rate limit.
-func (l *batchLoader[T]) load(ids []string, disabled bool) func(id string) (T, error) {
-	if disabled {
+func (l *batchLoader[T]) load(ids []string) read[T] {
+	if l.disabled.Load() {
 		return l.fetchOne
 	}
 
@@ -111,9 +116,7 @@ func (l *batchLoader[T]) load(ids []string, disabled bool) func(id string) (T, e
 	items, err := l.fetchMany(ids)
 	// An API without the ids filter answers with the unfiltered list.
 	if err != nil || !onlyRequested(items, ids) {
-		l.mu.Lock()
-		l.disabled = true
-		l.mu.Unlock()
+		l.disabled.Store(true)
 
 		return l.fetchOne
 	}

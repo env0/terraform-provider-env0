@@ -27,10 +27,11 @@ type HttpClientInterface interface {
 }
 
 type HttpClient struct {
-	ApiKey    string
-	ApiSecret string
-	Endpoint  string
-	client    *resty.Client
+	ApiKey      string
+	ApiSecret   string
+	Endpoint    string
+	client      *resty.Client
+	rateLimiter ratelimiter.RateLimiter
 }
 
 type HttpClientConfig struct {
@@ -50,12 +51,19 @@ func NewHttpClient(config HttpClientConfig) (*HttpClient, error) {
 	}
 
 	httpClient := &HttpClient{
-		ApiKey:    config.ApiKey,
-		ApiSecret: config.ApiSecret,
-		client:    restClient,
+		ApiKey:      config.ApiKey,
+		ApiSecret:   config.ApiSecret,
+		client:      restClient,
+		rateLimiter: config.RateLimiter,
 	}
 
 	return httpClient, nil
+}
+
+// RateLimited reports whether the rate limiter has held a request back for the total limit, which
+// makes the rest of the run bound by the limit rather than by how fast the API answers.
+func (client *HttpClient) RateLimited() bool {
+	return client.rateLimiter != nil && client.rateLimiter.Throttled()
 }
 
 // applyRateLimiter wires the limiter into the resty middleware rather than into HttpClient's

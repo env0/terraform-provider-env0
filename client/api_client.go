@@ -208,10 +208,22 @@ func NewApiClient(client http.HttpClientInterface, defaultOrganizationId string,
 	}
 
 	apiClient.memoizedGetTeams = memoize(apiClient.GetTeams)
-	apiClient.environmentLoader = newBatchLoader(apiClient.environmentsByIds, apiClient.environment)
-	apiClient.templateLoader = newBatchLoader(apiClient.templatesByIds, apiClient.template)
+
+	rateLimited := rateLimitedFunc(client)
+	apiClient.environmentLoader = newBatchLoader(apiClient.environmentsByIds, apiClient.environment, rateLimited)
+	apiClient.templateLoader = newBatchLoader(apiClient.templatesByIds, apiClient.template, rateLimited)
 
 	return apiClient
+}
+
+// rateLimitedFunc returns whether the http client's rate limit has held requests back. A client
+// without a rate limiter, like the mocks in tests, never is.
+func rateLimitedFunc(client http.HttpClientInterface) func() bool {
+	if limited, ok := client.(interface{ RateLimited() bool }); ok {
+		return limited.RateLimited
+	}
+
+	return func() bool { return false }
 }
 
 func (client *ApiClient) ApiEndpoint() string {

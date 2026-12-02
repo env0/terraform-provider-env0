@@ -28,6 +28,8 @@ type fakeFetches struct {
 	held bool
 }
 
+func rateLimited() bool { return true }
+
 func (f *fakeFetches) record(batch []string, single string) {
 	f.mu.Lock()
 	f.calls++
@@ -150,7 +152,7 @@ func getConcurrently(t *testing.T, f *fakeFetches, loader *batchLoader[string], 
 func TestBatchLoader(t *testing.T) {
 	t.Run("a lone read sends the single GET", func(t *testing.T) {
 		f := &fakeFetches{}
-		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+		loader := newBatchLoader(f.fetchMany, f.fetchOne, rateLimited)
 
 		item, err := loader.get("a")
 
@@ -160,9 +162,43 @@ func TestBatchLoader(t *testing.T) {
 		assert.Equal(t, []string{"a"}, f.singles)
 	})
 
+	t.Run("reads send the single GET at once while the rate limiter has room", func(t *testing.T) {
+		f := &fakeFetches{}
+
+		var limited atomic.Bool
+
+		limited.Store(true)
+		loader := newBatchLoader(f.fetchMany, f.fetchOne, limited.Load)
+		release := f.holdNext()
+
+		var wg sync.WaitGroup
+
+		wg.Go(func() { _, _ = loader.get("held") })
+		require.Eventually(t, f.holding, 5*time.Second, time.Millisecond)
+		limited.Store(false)
+
+		var done atomic.Int32
+
+		for _, id := range []string{"a", "b", "c"} {
+			wg.Go(func() {
+				_, _ = loader.get(id)
+
+				done.Add(1)
+			})
+		}
+
+		// None of them waits for the held call.
+		require.Eventually(t, func() bool { return done.Load() == 3 }, 5*time.Second, time.Millisecond)
+		release()
+		wg.Wait()
+
+		assert.Empty(t, f.batches)
+		assert.ElementsMatch(t, []string{"held", "a", "b", "c"}, f.singles)
+	})
+
 	t.Run("N concurrent reads send ceil(N/100) list calls", func(t *testing.T) {
 		f := &fakeFetches{}
-		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+		loader := newBatchLoader(f.fetchMany, f.fetchOne, rateLimited)
 
 		ids := make([]string, 250)
 		for i := range ids {
@@ -184,7 +220,7 @@ func TestBatchLoader(t *testing.T) {
 
 	t.Run("an id missing from the list falls back to the single GET", func(t *testing.T) {
 		f := &fakeFetches{missing: map[string]bool{"deleted": true}}
-		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+		loader := newBatchLoader(f.fetchMany, f.fetchOne, rateLimited)
 
 		results := getConcurrently(t, f, loader, []string{"visible", "deleted"})
 
@@ -201,7 +237,7 @@ func TestBatchLoader(t *testing.T) {
 		"an unfiltered answer": {unfiltered: true},
 	} {
 		t.Run(name+" falls back to the single GET and stops batching", func(t *testing.T) {
-			loader := newBatchLoader(f.fetchMany, f.fetchOne)
+			loader := newBatchLoader(f.fetchMany, f.fetchOne, rateLimited)
 
 			results := getConcurrently(t, f, loader, []string{"a", "b"})
 
@@ -223,6 +259,7 @@ func TestBatchLoader(t *testing.T) {
 			for _, id := range []string{"c", "d", "e"} {
 				wg.Go(func() {
 					_, _ = loader.get(id)
+
 					done.Add(1)
 				})
 			}
@@ -238,25 +275,30 @@ func TestBatchLoader(t *testing.T) {
 
 	t.Run("concurrent reads of one id send it once", func(t *testing.T) {
 		f := &fakeFetches{}
-		loader := newBatchLoader(f.fetchMany, f.fetchOne)
+		loader := newBatchLoader(f.fetchMany, f.fetchOne, rateLimited)
 		release := f.holdNext()
 
-		var wg sync.WaitGroup
+		var (
+			wg    sync.WaitGroup
+			items [5]string
+			errs  [5]error
+		)
 
 		wg.Go(func() { _, _ = loader.get("first") })
 		require.Eventually(t, f.holding, 5*time.Second, time.Millisecond)
 
-		for range 5 {
-			wg.Go(func() {
-				item, err := loader.get("same")
-				assert.NoError(t, err)
-				assert.Equal(t, "single same", item)
-			})
+		for i := range 5 {
+			wg.Go(func() { items[i], errs[i] = loader.get("same") })
 		}
 
 		require.Eventually(t, func() bool { return loader.waiting() == 5 }, 5*time.Second, time.Millisecond)
 		release()
 		wg.Wait()
+
+		for i := range 5 {
+			require.NoError(t, errs[i])
+			assert.Equal(t, "single same", items[i])
+		}
 
 		assert.Empty(t, f.batches)
 		assert.Equal(t, []string{"first", "same"}, f.singles)
