@@ -3,6 +3,7 @@ package client
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -303,6 +304,64 @@ func TestBatchLoader(t *testing.T) {
 		assert.Empty(t, f.batches)
 		assert.Equal(t, []string{"first", "same"}, f.singles)
 	})
+}
+
+// rateLimitedHttpClient is an http client whose rate limit has held requests back.
+type rateLimitedHttpClient struct {
+	*http.MockHttpClientInterface
+}
+
+func (rateLimitedHttpClient) RateLimited() bool { return true }
+
+func TestApiClientBatchesReadsOnceRateLimited(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mockHttp := http.NewMockHttpClientInterface(ctrl)
+	apiClient := NewApiClient(rateLimitedHttpClient{mockHttp}, "", "").(*ApiClient)
+	apiClient.cachedOrganizationId = "org-id"
+
+	held := make(chan struct{})
+	release := make(chan struct{})
+
+	mockHttp.EXPECT().
+		Get("/environments/first", gomock.Any(), gomock.Any()).
+		Do(func(path string, params map[string]string, response *Environment) {
+			close(held)
+			<-release
+
+			*response = Environment{Id: "first"}
+		})
+
+	var listedIds []string
+
+	mockHttp.EXPECT().
+		Get("/environments", gomock.Any(), gomock.Any()).
+		Do(func(path string, params map[string]string, response *[]Environment) {
+			listedIds = strings.Split(params["ids"], ",")
+			*response = []Environment{{Id: "a"}, {Id: "b"}}
+		})
+
+	var (
+		wg      sync.WaitGroup
+		results [2]Environment
+		errs    [2]error
+	)
+
+	wg.Go(func() { _, _ = apiClient.Environment("first") })
+	<-held
+
+	for i, id := range []string{"a", "b"} {
+		wg.Go(func() { results[i], errs[i] = apiClient.Environment(id) })
+	}
+
+	require.Eventually(t, func() bool { return apiClient.environmentLoader.waiting() == 2 }, 5*time.Second, time.Millisecond)
+	close(release)
+	wg.Wait()
+
+	require.NoError(t, errs[0])
+	require.NoError(t, errs[1])
+	assert.Equal(t, "a", results[0].Id)
+	assert.Equal(t, "b", results[1].Id)
+	assert.ElementsMatch(t, []string{"a", "b"}, listedIds)
 }
 
 func TestListCallsByIds(t *testing.T) {
