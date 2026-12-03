@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"errors"
+	"sync"
 
 	. "github.com/env0/terraform-provider-env0/client"
 	. "github.com/onsi/ginkgo/v2"
@@ -93,6 +94,26 @@ var _ = Describe("Organization", func() {
 				Expect(err).ShouldNot(BeNil())
 				Expect(err.Error()).Should(Equal("the api key is not assigned to organization id: " + defaultOrganizationId))
 			})
+		})
+	})
+
+	Describe("OrganizationId", func() {
+		It("Should send one GET for concurrent first calls", func() {
+			mockOrganizationIdCall().Times(1)
+
+			var wg sync.WaitGroup
+
+			for range 20 {
+				wg.Go(func() {
+					defer GinkgoRecover()
+
+					id, err := apiClient.OrganizationId()
+					Expect(err).To(BeNil())
+					Expect(id).To(Equal(organizationId))
+				})
+			}
+
+			wg.Wait()
 		})
 	})
 

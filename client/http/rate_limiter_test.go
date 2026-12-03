@@ -256,6 +256,18 @@ var _ = Describe("Keyed Rate Limiter", func() {
 			Consistently(cDone, 50*time.Millisecond).ShouldNot(BeClosed())
 			Eventually(cDone, 3*time.Second).Should(BeClosed())
 		})
+
+		It("should report rate limited once the total limit held a request back", func() {
+			registerSuccess(http.MethodGet, "/a", "/b")
+
+			httpClient = createClientWithTotal(1, 10, 200*time.Millisecond)
+
+			Eventually(goRequest(http.MethodGet, "/a"), 100*time.Millisecond).Should(BeClosed())
+			Expect(httpClient.RateLimited()).To(BeFalse())
+
+			Eventually(goRequest(http.MethodGet, "/b"), time.Second).Should(BeClosed())
+			Expect(httpClient.RateLimited()).To(BeTrue())
+		})
 	})
 
 	// The provider's own setup: an endpoint with a trailing slash and a lower limit for the WAF's

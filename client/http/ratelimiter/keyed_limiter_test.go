@@ -111,6 +111,23 @@ var _ = Describe("KeyedLimiter", func() {
 		})
 	})
 
+	Describe("Throttled", func() {
+		It("should be set by the total limit holding a request back, not by a key, and stay set", func() {
+			limiter = NewKeyedLimiter(2, 50*time.Millisecond, perKey(1))
+
+			Expect(limiter.Allow("a")).To(BeTrue())
+			Expect(limiter.Allow("a")).To(BeFalse())
+			Expect(limiter.Allow("b")).To(BeTrue())
+			Expect(limiter.Throttled()).To(BeFalse())
+
+			Expect(limiter.Allow("c")).To(BeFalse())
+			Expect(limiter.Throttled()).To(BeTrue())
+
+			Eventually(func() bool { return limiter.Allow("c") }, time.Second).Should(BeTrue())
+			Expect(limiter.Throttled()).To(BeTrue())
+		})
+	})
+
 	Describe("Pause", func() {
 		It("should hold back only the paused key", func() {
 			limiter = NewKeyedLimiter(10, time.Minute, perKey(10))

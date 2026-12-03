@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -287,6 +289,38 @@ func (client *ApiClient) OrganizationEnvironments(organizationId string) ([]Envi
 }
 
 func (client *ApiClient) Environment(id string) (Environment, error) {
+	return client.environmentLoader.get(id)
+}
+
+// environmentsByIds returns the environments among ids, sub-environments included, that the API
+// key may list.
+func (client *ApiClient) environmentsByIds(ids []string) (map[string]Environment, error) {
+	organizationId, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	var result []Environment
+
+	err = client.http.Get("/environments", map[string]string{
+		"organizationId": organizationId,
+		"ids":            strings.Join(ids, ","),
+		"excludeFields":  environmentExcludeFields,
+		"limit":          strconv.Itoa(maxBatchIds),
+	}, &result)
+	if err != nil {
+		return nil, err
+	}
+
+	environments := make(map[string]Environment, len(result))
+	for _, environment := range result {
+		environments[environment.Id] = environment
+	}
+
+	return environments, nil
+}
+
+func (client *ApiClient) environment(id string) (Environment, error) {
 	var result Environment
 
 	err := client.http.Get("/environments/"+id, map[string]string{
