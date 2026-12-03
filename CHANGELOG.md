@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.41.0](https://github.com/env0/terraform-provider-env0/compare/v1.40.0...v1.41.0) (2026-12-03)
+
+
+### Features
+
+* Update a git token value in place (APO-1880) ([#1198](https://github.com/env0/terraform-provider-env0/issues/1198)) ([fa161d9](https://github.com/env0/terraform-provider-env0/commit/fa161d917a8ba95b2bd5fd72464857c7b192b858))
+
+
+### Bug Fixes
+
+* Batch environment and template reads while the refresh is rate-bound (APO-1866) ([#1197](https://github.com/env0/terraform-provider-env0/issues/1197)) ([a629a98](https://github.com/env0/terraform-provider-env0/commit/a629a98a1facd4ca90a954786d10256627f573eb))
+
 ## [1.40.0](https://github.com/env0/terraform-provider-env0/compare/v1.39.1...v1.40.0) (2026-12-01)
 
 
