@@ -1278,6 +1278,21 @@ func (mr *MockApiClientInterfaceMockRecorder) GitTokenDelete(arg0 any) *gomock.C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GitTokenDelete", reflect.TypeOf((*MockApiClientInterface)(nil).GitTokenDelete), arg0)
 }
 
+// GitTokenUpdate mocks base method.
+func (m *MockApiClientInterface) GitTokenUpdate(arg0 string, arg1 GitTokenUpdatePayload) (*GitToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GitTokenUpdate", arg0, arg1)
+	ret0, _ := ret[0].(*GitToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GitTokenUpdate indicates an expected call of GitTokenUpdate.
+func (mr *MockApiClientInterfaceMockRecorder) GitTokenUpdate(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GitTokenUpdate", reflect.TypeOf((*MockApiClientInterface)(nil).GitTokenUpdate), arg0, arg1)
+}
+
 // GitTokens mocks base method.
 func (m *MockApiClientInterface) GitTokens() ([]GitToken, error) {
 	m.ctrl.T.Helper()

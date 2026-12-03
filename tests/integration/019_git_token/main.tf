@@ -6,7 +6,7 @@ resource "random_string" "random" {
 
 resource "env0_git_token" "test_git_token" {
   name  = "name-${random_string.random.result}"
-  value = "value"
+  value = var.second_run ? "value2" : "value"
 }
 
 data "env0_git_token" "test_git_token1" {

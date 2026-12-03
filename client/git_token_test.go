@@ -110,6 +110,48 @@ var _ = Describe("GitToken Client", func() {
 		})
 	})
 
+	Describe("Update GitToken", func() {
+		var (
+			updatedGitToken *GitToken
+			err             error
+		)
+
+		BeforeEach(func() {
+			mockOrganizationIdCall()
+
+			updateGitTokenPayload := GitTokenUpdatePayload{Value: "new-value"}
+
+			expectedUpdateRequest := GitTokenUpdatePayloadWith{
+				GitTokenUpdatePayload: updateGitTokenPayload,
+				OrganizationId:        organizationId,
+			}
+
+			httpCall = mockHttpClient.EXPECT().
+				Put("/tokens/"+mockGitToken.Id, expectedUpdateRequest, gomock.Any()).
+				Do(func(path string, request any, response *GitToken) {
+					*response = mockGitToken
+				})
+
+			updatedGitToken, err = apiClient.GitTokenUpdate(mockGitToken.Id, updateGitTokenPayload)
+		})
+
+		It("Should get organization id", func() {
+			organizationIdCall.Times(1)
+		})
+
+		It("Should send PUT request with params", func() {
+			httpCall.Times(1)
+		})
+
+		It("Should not return error", func() {
+			Expect(err).To(BeNil())
+		})
+
+		It("Should return updated GitToken", func() {
+			Expect(*updatedGitToken).To(Equal(mockGitToken))
+		})
+	})
+
 	Describe("Delete GitToken", func() {
 		var err error
 
