@@ -126,7 +126,7 @@ var _ = Describe("Policy", func() {
 		})
 	})
 
-	Describe("PolicyUpdatePayload ttl serialization", func() {
+	Describe("PolicyUpdatePayload serialization", func() {
 		marshalToMap := func(payload PolicyUpdatePayload) map[string]any {
 			serialized, err := json.Marshal(payload)
 			Expect(err).To(BeNil())
@@ -161,6 +161,19 @@ var _ = Describe("Policy", func() {
 
 			Expect(body["maxTtl"]).To(Equal("1-M"))
 			Expect(body["defaultTtl"]).To(Equal("7-h"))
+		})
+
+		It("Should serialize an unset instruction file name as an explicit null so the API clears it", func() {
+			body := marshalToMap(PolicyUpdatePayload{ProjectId: "project0"})
+
+			Expect(body).To(HaveKeyWithValue("driftFixInstructionFileName", BeNil()))
+		})
+
+		It("Should serialize a set instruction file name as its string value", func() {
+			fileName := "CLAUDE.md"
+			body := marshalToMap(PolicyUpdatePayload{ProjectId: "project0", DriftFixInstructionFilesEnabled: true, DriftFixInstructionFileName: &fileName})
+
+			Expect(body).To(HaveKeyWithValue("driftFixInstructionFileName", "CLAUDE.md"))
 		})
 
 		It("Should serialize inherited ttls as their string values", func() {

@@ -1,6 +1,7 @@
 package env0
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -123,6 +124,37 @@ func TestValidateNotEmptyString(t *testing.T) {
 			diags := ValidateNotEmptyString(tt.value, cty.Path{})
 			hasError := diags.HasError()
 			assert.Equal(t, tt.expectError, hasError)
+		})
+	}
+}
+
+func TestValidateInstructionFileName(t *testing.T) {
+	tests := []struct {
+		name        string
+		value       string
+		expectError bool
+	}{
+		{name: "bare file name", value: "CLAUDE.md", expectError: false},
+		{name: "name starting with a dot", value: ".agents.md", expectError: false},
+		{name: "255 characters", value: strings.Repeat("a", 255), expectError: false},
+		{name: "empty", value: "", expectError: true},
+		{name: "256 characters", value: strings.Repeat("a", 256), expectError: true},
+		{name: "255 multi-byte characters", value: strings.Repeat("é", 255), expectError: false},
+		{name: "256 multi-byte characters", value: strings.Repeat("é", 256), expectError: true},
+		{name: "a single dot", value: ".", expectError: true},
+		{name: "two dots", value: "AGENTS..md", expectError: true},
+		{name: "forward slash", value: "docs/AGENTS.md", expectError: true},
+		{name: "backslash", value: `docs\AGENTS.md`, expectError: true},
+		{name: "asterisk", value: "*.md", expectError: true},
+		{name: "question mark", value: "AGENTS?.md", expectError: true},
+		{name: "square brackets", value: "[A]GENTS.md", expectError: true},
+		{name: "curly braces", value: "{A,B}.md", expectError: true},
+		{name: "control character", value: "AGENTS\n.md", expectError: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expectError, ValidateInstructionFileName(tt.value, cty.Path{}).HasError())
 		})
 	}
 }
