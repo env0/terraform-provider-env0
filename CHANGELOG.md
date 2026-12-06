@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.0](https://github.com/env0/terraform-provider-env0/compare/v1.41.0...v1.42.0) (2026-12-06)
+
+
+### Features
+
+* Add max_requests_per_minute provider argument (APO-1734) ([#1186](https://github.com/env0/terraform-provider-env0/issues/1186)) ([1f326fa](https://github.com/env0/terraform-provider-env0/commit/1f326fa3cc4643568ed968eea7107741f618e9aa))
+
 ## [1.41.0](https://github.com/env0/terraform-provider-env0/compare/v1.40.0...v1.41.0) (2026-12-03)
 
 
