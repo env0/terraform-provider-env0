@@ -2,6 +2,7 @@ package env0
 
 import (
 	"context"
+	"fmt"
 	"math/rand/v2"
 	nethttp "net/http"
 	"os"
@@ -62,7 +63,7 @@ func Provider(version string) plugin.ProviderFunc {
 				},
 				"max_requests_per_minute": {
 					Type:             schema.TypeInt,
-					Description:      "the maximum number of requests per minute that the provider sends to the env0 API, across all endpoints, from 1 to 4000. Defaults to 2000. Increase it to refresh large states faster. The per-endpoint limits of the env0 API still apply. This can also be set via the ENV0_MAX_REQUESTS_PER_MINUTE environment variable.",
+					Description:      fmt.Sprintf("the maximum number of requests per minute that the provider sends to the env0 API, across all endpoints, from 1 to %d. Defaults to %d. Increase it to refresh large states faster. The per-endpoint limits of the env0 API still apply. This can also be set via the ENV0_MAX_REQUESTS_PER_MINUTE environment variable.", maxAllowedRequestsPerMinute, defaultMaxRequestsPerMinute),
 					DefaultFunc:      schema.EnvDefaultFunc("ENV0_MAX_REQUESTS_PER_MINUTE", defaultMaxRequestsPerMinute),
 					Optional:         true,
 					ValidateDiagFunc: validation.ToDiagFunc(validation.IntBetween(1, maxAllowedRequestsPerMinute)),
