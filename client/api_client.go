@@ -18,6 +18,8 @@ type ApiClient struct {
 	templateCache         *templateCache
 	environmentLoader     *batchLoader[Environment]
 	templateLoader        *batchLoader[Template]
+	stateAccessLoader     *batchLoader[*RemoteStateAccessConfiguration]
+	driftDetectionLoader  *batchLoader[EnvironmentSchedulingExpression]
 }
 
 type ApiClientInterface interface {
@@ -216,6 +218,8 @@ func NewApiClient(client http.HttpClientInterface, defaultOrganizationId string,
 	rateLimited := rateLimitedFunc(client)
 	apiClient.environmentLoader = newBatchLoader(apiClient.environmentsByIds, apiClient.environment, rateLimited)
 	apiClient.templateLoader = newBatchLoader(apiClient.templatesByIds, apiClient.template, rateLimited)
+	apiClient.stateAccessLoader = newBatchLoader(apiClient.remoteStateAccessConfigurationsByIds, apiClient.remoteStateAccessConfiguration, rateLimited)
+	apiClient.driftDetectionLoader = newBatchLoader(apiClient.environmentDriftDetectionsByIds, apiClient.environmentDriftDetection, rateLimited)
 
 	return apiClient
 }

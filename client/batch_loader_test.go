@@ -1,6 +1,7 @@
 package client
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -403,4 +404,141 @@ func TestListCallsByIds(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, map[string]Template{"b": {Id: "b", Name: "template b"}}, templates)
 	})
+
+	t.Run("state access configurations", func(t *testing.T) {
+		mockHttp.EXPECT().
+			Get("/remote-backend/states/access-control", map[string]string{
+				"organizationId": "org-id",
+				"environmentIds": "a,b",
+			}, gomock.Any()).
+			Do(func(path string, params any, response *[]RemoteStateAccessConfiguration) {
+				*response = []RemoteStateAccessConfiguration{
+					{EnvironmentId: "a", AllowedProjectIds: []string{"p"}},
+					{EnvironmentId: "b", AccessibleFromEntireOrganization: true},
+				}
+			})
+
+		configurations, err := apiClient.remoteStateAccessConfigurationsByIds([]string{"a", "b"})
+
+		require.NoError(t, err)
+		assert.Equal(t, map[string]*RemoteStateAccessConfiguration{
+			"a": {EnvironmentId: "a", AllowedProjectIds: []string{"p"}},
+			"b": {EnvironmentId: "b", AccessibleFromEntireOrganization: true},
+		}, configurations)
+	})
+
+	t.Run("drift detections", func(t *testing.T) {
+		mockHttp.EXPECT().
+			Get("/scheduling/drift-detection/environments", map[string]string{
+				"organizationId": "org-id",
+				"environmentIds": "a,b",
+			}, gomock.Any()).
+			DoAndReturn(func(path string, params any, response any) error {
+				return json.Unmarshal([]byte(`[{"environmentId":"b","cron":"0 * * * *","enabled":true,"autoDriftRemediation":"DISABLED","organizationId":"org-id"}]`), response)
+			})
+
+		driftDetections, err := apiClient.environmentDriftDetectionsByIds([]string{"a", "b"})
+
+		require.NoError(t, err)
+		assert.Equal(t, map[string]EnvironmentSchedulingExpression{
+			"b": {Cron: "0 * * * *", Enabled: true, AutoDriftRemediation: "DISABLED"},
+		}, driftDetections)
+	})
+}
+
+// TestApiClientBatchesEnvironmentSettingReadsOnceRateLimited checks that the state access and drift
+// detection reads go through their batch loaders: reads queued behind a call in flight go out in one
+// list call.
+func TestApiClientBatchesEnvironmentSettingReadsOnceRateLimited(t *testing.T) {
+	type batchedRead struct {
+		name       string
+		singlePath string
+		listPath   string
+		listBody   string
+		read       func(apiClient *ApiClient, id string) (string, error)
+		waiting    func(apiClient *ApiClient) int
+	}
+
+	reads := []batchedRead{
+		{
+			name:       "state access",
+			singlePath: "/remote-backend/states/first/access-control",
+			listPath:   "/remote-backend/states/access-control",
+			listBody:   `[{"environmentId":"a","accessibleFromEntireOrganization":true},{"environmentId":"b","accessibleFromEntireOrganization":true}]`,
+			read: func(apiClient *ApiClient, id string) (string, error) {
+				configuration, err := apiClient.RemoteStateAccessConfiguration(id)
+				if err != nil {
+					return "", err
+				}
+
+				return configuration.EnvironmentId, nil
+			},
+			waiting: func(apiClient *ApiClient) int { return apiClient.stateAccessLoader.waiting() },
+		},
+		{
+			name:       "drift detection",
+			singlePath: "/scheduling/drift-detection/environments/first",
+			listPath:   "/scheduling/drift-detection/environments",
+			listBody:   `[{"environmentId":"a","cron":"a","enabled":true},{"environmentId":"b","cron":"b","enabled":true}]`,
+			read: func(apiClient *ApiClient, id string) (string, error) {
+				driftDetection, err := apiClient.EnvironmentDriftDetection(id)
+
+				return driftDetection.Cron, err
+			},
+			waiting: func(apiClient *ApiClient) int { return apiClient.driftDetectionLoader.waiting() },
+		},
+	}
+
+	for _, read := range reads {
+		t.Run(read.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			mockHttp := http.NewMockHttpClientInterface(ctrl)
+			apiClient := NewApiClient(rateLimitedHttpClient{mockHttp}, "", "").(*ApiClient)
+			apiClient.cachedOrganizationId = "org-id"
+
+			held := make(chan struct{})
+			release := make(chan struct{})
+
+			mockHttp.EXPECT().
+				Get(read.singlePath, gomock.Any(), gomock.Any()).
+				DoAndReturn(func(path string, params any, response any) error {
+					close(held)
+					<-release
+
+					return nil
+				})
+
+			var listedIds []string
+
+			mockHttp.EXPECT().
+				Get(read.listPath, gomock.Any(), gomock.Any()).
+				DoAndReturn(func(path string, params map[string]string, response any) error {
+					listedIds = strings.Split(params["environmentIds"], ",")
+
+					return json.Unmarshal([]byte(read.listBody), response)
+				})
+
+			var (
+				wg      sync.WaitGroup
+				results [2]string
+				errs    [2]error
+			)
+
+			wg.Go(func() { _, _ = read.read(apiClient, "first") })
+			<-held
+
+			for i, id := range []string{"a", "b"} {
+				wg.Go(func() { results[i], errs[i] = read.read(apiClient, id) })
+			}
+
+			require.Eventually(t, func() bool { return read.waiting(apiClient) == 2 }, 5*time.Second, time.Millisecond)
+			close(release)
+			wg.Wait()
+
+			require.NoError(t, errs[0])
+			require.NoError(t, errs[1])
+			assert.Equal(t, [2]string{"a", "b"}, results)
+			assert.ElementsMatch(t, []string{"a", "b"}, listedIds)
+		})
+	}
 }
