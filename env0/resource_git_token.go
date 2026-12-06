@@ -15,6 +15,7 @@ func resourceGitToken() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: resourceGitTokenCreate,
 		ReadContext:   resourceGitTokenRead,
+		UpdateContext: resourceGitTokenUpdate,
 		DeleteContext: resourceGitTokenDelete,
 
 		Importer: &schema.ResourceImporter{StateContext: resourceGitTokenImport},
@@ -28,9 +29,8 @@ func resourceGitToken() *schema.Resource {
 			},
 			"value": {
 				Type:        schema.TypeString,
-				Description: "the git token value",
+				Description: "the git token value. Changing it updates the token in place, so its templates and VCS connections keep working",
 				Required:    true,
-				ForceNew:    true,
 				Sensitive:   true,
 			},
 		},
@@ -68,6 +68,23 @@ func resourceGitTokenRead(ctx context.Context, d *schema.ResourceData, meta any)
 	}
 
 	return nil
+}
+
+func resourceGitTokenUpdate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
+	apiClient := meta.(client.ApiClientInterface)
+
+	payload := client.GitTokenUpdatePayload{
+		Value: d.Get("value").(string),
+	}
+
+	if _, err := apiClient.GitTokenUpdate(d.Id(), payload); err != nil {
+		// Keep the old value in state, so the next apply retries the update.
+		d.Partial(true)
+
+		return diag.Errorf("could not update git token: %v", err)
+	}
+
+	return resourceGitTokenRead(ctx, d, meta)
 }
 
 func resourceGitTokenDelete(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {

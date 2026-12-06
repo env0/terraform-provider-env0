@@ -16,6 +16,8 @@ type KeyedLimiter struct {
 	total     slidingWindow
 	keys      map[string]*slidingWindow
 	lastSweep time.Time
+	// throttled is set the first time the total limit holds a request back.
+	throttled bool
 	mu        sync.Mutex
 }
 
@@ -46,7 +48,13 @@ func (l *KeyedLimiter) Allow(key string) bool {
 	w.cleanup(now)
 	l.total.cleanup(now)
 
-	if !w.hasRoom(now) || !l.total.hasRoom(now) {
+	if !l.total.hasRoom(now) {
+		l.throttled = true
+
+		return false
+	}
+
+	if !w.hasRoom(now) {
 		return false
 	}
 
@@ -67,6 +75,14 @@ func (l *KeyedLimiter) Pause(key string, d time.Duration) {
 	defer l.mu.Unlock()
 
 	l.windowFor(key).pause(time.Now().Add(d))
+}
+
+// Throttled reports whether the total limit has ever held a request back.
+func (l *KeyedLimiter) Throttled() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.throttled
 }
 
 // Wait blocks until a request with this key can be made, then records it.

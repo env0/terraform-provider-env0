@@ -1,5 +1,52 @@
 # Changelog
 
+## [1.41.0](https://github.com/env0/terraform-provider-env0/compare/v1.40.0...v1.41.0) (2026-12-03)
+
+
+### Features
+
+* Update a git token value in place (APO-1880) ([#1198](https://github.com/env0/terraform-provider-env0/issues/1198)) ([fa161d9](https://github.com/env0/terraform-provider-env0/commit/fa161d917a8ba95b2bd5fd72464857c7b192b858))
+
+
+### Bug Fixes
+
+* Batch environment and template reads while the refresh is rate-bound (APO-1866) ([#1197](https://github.com/env0/terraform-provider-env0/issues/1197)) ([a629a98](https://github.com/env0/terraform-provider-env0/commit/a629a98a1facd4ca90a954786d10256627f573eb))
+
+## [1.40.0](https://github.com/env0/terraform-provider-env0/compare/v1.39.1...v1.40.0) (2026-12-01)
+
+
+### Features
+
+* Accept AZURE_STORAGE in env0_log_forwarding (APO-1765) ([#1191](https://github.com/env0/terraform-provider-env0/issues/1191)) ([24231e0](https://github.com/env0/terraform-provider-env0/commit/24231e014241934a2c979c9bff13c8f2b1a6a9ff))
+
+## [1.39.1](https://github.com/env0/terraform-provider-env0/compare/v1.39.0...v1.39.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* Reject template_id changes while prevent_auto_deploy is true (APO-1822) ([#1192](https://github.com/env0/terraform-provider-env0/issues/1192)) ([3efc668](https://github.com/env0/terraform-provider-env0/commit/3efc668e02752b0ba3a04e775a69d2fcdfc9754c))
+
+## [1.39.0](https://github.com/env0/terraform-provider-env0/compare/v1.38.2...v1.39.0) (2026-11-26)
+
+
+### Features
+
+* Add require_destroy_environment_permission to env0_organization_policy (ATL-827) ([#1188](https://github.com/env0/terraform-provider-env0/issues/1188)) ([783f23c](https://github.com/env0/terraform-provider-env0/commit/783f23c7180a8b539438e862fea7f3dbbfd54796))
+
+## [1.38.2](https://github.com/env0/terraform-provider-env0/compare/v1.38.1...v1.38.2) (2026-11-23)
+
+
+### Bug Fixes
+
+* Skip unused environment reads during refresh (APO-1734) ([#1187](https://github.com/env0/terraform-provider-env0/issues/1187)) ([fff1e82](https://github.com/env0/terraform-provider-env0/commit/fff1e82e8b7ab9ba24288a992c389a871009826b))
+
+## [1.38.1](https://github.com/env0/terraform-provider-env0/compare/v1.38.0...v1.38.1) (2026-11-23)
+
+
+### Bug Fixes
+
+* Name the field in pattern validation errors (APO-1641) ([#1184](https://github.com/env0/terraform-provider-env0/issues/1184)) ([b76ea96](https://github.com/env0/terraform-provider-env0/commit/b76ea96af2a88a5507cb6ea3083ea93c26b03827))
+
 ## [1.38.0](https://github.com/env0/terraform-provider-env0/compare/v1.37.0...v1.38.0) (2026-11-19)
 
 

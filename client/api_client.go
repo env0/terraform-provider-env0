@@ -3,6 +3,8 @@ package client
 //go:generate mockgen -destination=api_client_mock.go -package=client . ApiClientInterface
 
 import (
+	"sync"
+
 	"github.com/env0/terraform-provider-env0/client/http"
 )
 
@@ -10,9 +12,12 @@ type ApiClient struct {
 	http                  http.HttpClientInterface
 	apiEndpoint           string
 	cachedOrganizationId  string
+	organizationIdMu      sync.Mutex
 	defaultOrganizationId string
 	memoizedGetTeams      func(string) ([]Team, error)
 	templateCache         *templateCache
+	environmentLoader     *batchLoader[Environment]
+	templateLoader        *batchLoader[Template]
 }
 
 type ApiClientInterface interface {
@@ -106,6 +111,7 @@ type ApiClientInterface interface {
 	GitToken(id string) (*GitToken, error)
 	GitTokens() ([]GitToken, error)
 	GitTokenCreate(payload GitTokenCreatePayload) (*GitToken, error)
+	GitTokenUpdate(id string, payload GitTokenUpdatePayload) (*GitToken, error)
 	GitTokenDelete(id string) error
 	ApiKeyCreate(payload ApiKeyCreatePayload) (*ApiKey, error)
 	ApiKeyDelete(id string) error
@@ -207,7 +213,21 @@ func NewApiClient(client http.HttpClientInterface, defaultOrganizationId string,
 
 	apiClient.memoizedGetTeams = memoize(apiClient.GetTeams)
 
+	rateLimited := rateLimitedFunc(client)
+	apiClient.environmentLoader = newBatchLoader(apiClient.environmentsByIds, apiClient.environment, rateLimited)
+	apiClient.templateLoader = newBatchLoader(apiClient.templatesByIds, apiClient.template, rateLimited)
+
 	return apiClient
+}
+
+// rateLimitedFunc returns whether the http client's rate limit has held requests back. A client
+// without a rate limiter, like the mocks in tests, never is.
+func rateLimitedFunc(client http.HttpClientInterface) func() bool {
+	if limited, ok := client.(interface{ RateLimited() bool }); ok {
+		return limited.RateLimited
+	}
+
+	return func() bool { return false }
 }
 
 func (client *ApiClient) ApiEndpoint() string {

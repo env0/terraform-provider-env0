@@ -27,9 +27,16 @@ func TestUnitGitTokenResource(t *testing.T) {
 	}
 
 	updatedGitToken := client.GitToken{
-		Id:             "id2",
+		Id:             gitToken.Id,
 		Name:           "name",
 		Value:          "value2",
+		OrganizationId: "org",
+	}
+
+	renamedGitToken := client.GitToken{
+		Id:             "id2",
+		Name:           "name2",
+		Value:          "value",
 		OrganizationId: "org",
 	}
 
@@ -53,7 +60,7 @@ func TestUnitGitTokenResource(t *testing.T) {
 						"value": updatedGitToken.Value,
 					}),
 					Check: resource.ComposeAggregateTestCheckFunc(
-						resource.TestCheckResourceAttr(accessor, "id", updatedGitToken.Id),
+						resource.TestCheckResourceAttr(accessor, "id", gitToken.Id),
 						resource.TestCheckResourceAttr(accessor, "name", updatedGitToken.Name),
 						resource.TestCheckResourceAttr(accessor, "value", updatedGitToken.Value),
 					),
@@ -68,13 +75,101 @@ func TestUnitGitTokenResource(t *testing.T) {
 					Value: gitToken.Value,
 				}).Times(1).Return(&gitToken, nil),
 				mock.EXPECT().GitToken(gitToken.Id).Times(2).Return(&gitToken, nil),
-				mock.EXPECT().GitTokenDelete(gitToken.Id).Times(1),
-				mock.EXPECT().GitTokenCreate(client.GitTokenCreatePayload{
-					Name:  updatedGitToken.Name,
+				mock.EXPECT().GitTokenUpdate(gitToken.Id, client.GitTokenUpdatePayload{
 					Value: updatedGitToken.Value,
 				}).Times(1).Return(&updatedGitToken, nil),
-				mock.EXPECT().GitToken(updatedGitToken.Id).Times(1).Return(&updatedGitToken, nil),
-				mock.EXPECT().GitTokenDelete(updatedGitToken.Id).Times(1),
+				mock.EXPECT().GitToken(gitToken.Id).Times(2).Return(&updatedGitToken, nil),
+				mock.EXPECT().GitTokenDelete(gitToken.Id).Times(1),
+			)
+		})
+	})
+
+	t.Run("Name Change Replaces", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":  gitToken.Name,
+						"value": gitToken.Value,
+					}),
+					Check: resource.ComposeAggregateTestCheckFunc(
+						resource.TestCheckResourceAttr(accessor, "id", gitToken.Id),
+						resource.TestCheckResourceAttr(accessor, "name", gitToken.Name),
+					),
+				},
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":  renamedGitToken.Name,
+						"value": renamedGitToken.Value,
+					}),
+					Check: resource.ComposeAggregateTestCheckFunc(
+						resource.TestCheckResourceAttr(accessor, "id", renamedGitToken.Id),
+						resource.TestCheckResourceAttr(accessor, "name", renamedGitToken.Name),
+					),
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			gomock.InOrder(
+				mock.EXPECT().GitTokenCreate(client.GitTokenCreatePayload{
+					Name:  gitToken.Name,
+					Value: gitToken.Value,
+				}).Times(1).Return(&gitToken, nil),
+				mock.EXPECT().GitToken(gitToken.Id).Times(2).Return(&gitToken, nil),
+				mock.EXPECT().GitTokenDelete(gitToken.Id).Times(1),
+				mock.EXPECT().GitTokenCreate(client.GitTokenCreatePayload{
+					Name:  renamedGitToken.Name,
+					Value: renamedGitToken.Value,
+				}).Times(1).Return(&renamedGitToken, nil),
+				mock.EXPECT().GitToken(renamedGitToken.Id).Times(1).Return(&renamedGitToken, nil),
+				mock.EXPECT().GitTokenDelete(renamedGitToken.Id).Times(1),
+			)
+		})
+	})
+
+	t.Run("Update Failure", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":  gitToken.Name,
+						"value": gitToken.Value,
+					}),
+				},
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":  updatedGitToken.Name,
+						"value": updatedGitToken.Value,
+					}),
+					ExpectError: regexp.MustCompile("could not update git token: error"),
+				},
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":  updatedGitToken.Name,
+						"value": updatedGitToken.Value,
+					}),
+					Check: resource.TestCheckResourceAttr(accessor, "value", updatedGitToken.Value),
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			gomock.InOrder(
+				mock.EXPECT().GitTokenCreate(client.GitTokenCreatePayload{
+					Name:  gitToken.Name,
+					Value: gitToken.Value,
+				}).Times(1).Return(&gitToken, nil),
+				mock.EXPECT().GitToken(gitToken.Id).Times(2).Return(&gitToken, nil),
+				mock.EXPECT().GitTokenUpdate(gitToken.Id, client.GitTokenUpdatePayload{
+					Value: updatedGitToken.Value,
+				}).Times(1).Return(nil, errors.New("error")),
+				mock.EXPECT().GitToken(gitToken.Id).Times(1).Return(&gitToken, nil),
+				mock.EXPECT().GitTokenUpdate(gitToken.Id, client.GitTokenUpdatePayload{
+					Value: updatedGitToken.Value,
+				}).Times(1).Return(&updatedGitToken, nil),
+				mock.EXPECT().GitToken(gitToken.Id).Times(2).Return(&updatedGitToken, nil),
+				mock.EXPECT().GitTokenDelete(gitToken.Id).Times(1),
 			)
 		})
 	})

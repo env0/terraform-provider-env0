@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -11,11 +13,15 @@ import (
 const ENVIRONMENT = "environment"
 
 // The API embeds the latest deployment log's full parsed plan in the environment response. The provider
-// never reads it - DeploymentLog below has no Plan or Resources field, so json.Unmarshal drops both - but
-// on environments with a large plan the response exceeds the 6 MB Lambda cap and the GET fails with a 502.
-// Both fields must be listed: the endpoint replaces its default exclusion list with the one sent here
+// never reads it, or the other fields listed here - DeploymentLog below has none of them, so json.Unmarshal
+// drops them - but on environments with a large plan the response exceeds the 6 MB Lambda cap and the GET
+// fails with a 502. The backend also skips excluded fields in its SQL query, so each read costs the DB less.
+// All fields must be listed: the endpoint replaces its default exclusion list with the one sent here
 // rather than merging, and resources is excluded by that default today.
-const environmentExcludeFields = "latestDeploymentLog.plan,latestDeploymentLog.resources"
+const environmentExcludeFields = "latestDeploymentLog.plan,latestDeploymentLog.resources," +
+	"latestDeploymentLog.variables,latestDeploymentLog.gitMetadata,latestDeploymentLog.providerVersions," +
+	"latestDeploymentLog.moduleVersions,latestDeploymentLog.stateFileHash,latestDeploymentLog.driftCause," +
+	"latestDeploymentLog.costEstimation"
 
 // EnvironmentDeploymentLog is used only while polling a deployment and its caller reads only Status. Exclude
 // the large response fields that are discarded on every poll. This endpoint returns the deployment log as
@@ -283,6 +289,38 @@ func (client *ApiClient) OrganizationEnvironments(organizationId string) ([]Envi
 }
 
 func (client *ApiClient) Environment(id string) (Environment, error) {
+	return client.environmentLoader.get(id)
+}
+
+// environmentsByIds returns the environments among ids, sub-environments included, that the API
+// key may list.
+func (client *ApiClient) environmentsByIds(ids []string) (map[string]Environment, error) {
+	organizationId, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	var result []Environment
+
+	err = client.http.Get("/environments", map[string]string{
+		"organizationId": organizationId,
+		"ids":            strings.Join(ids, ","),
+		"excludeFields":  environmentExcludeFields,
+		"limit":          strconv.Itoa(maxBatchIds),
+	}, &result)
+	if err != nil {
+		return nil, err
+	}
+
+	environments := make(map[string]Environment, len(result))
+	for _, environment := range result {
+		environments[environment.Id] = environment
+	}
+
+	return environments, nil
+}
+
+func (client *ApiClient) environment(id string) (Environment, error) {
 	var result Environment
 
 	err := client.http.Get("/environments/"+id, map[string]string{

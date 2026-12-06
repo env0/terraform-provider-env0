@@ -25,7 +25,7 @@ resource "env0_git_token" "git_token_sample" {
 ### Required
 
 - `name` (String) the git token name
-- `value` (String, Sensitive) the git token value
+- `value` (String, Sensitive) the git token value. Changing it updates the token in place, so its templates and VCS connections keep working
 
 ### Read-Only
 
