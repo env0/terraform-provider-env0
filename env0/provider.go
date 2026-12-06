@@ -2,6 +2,7 @@ package env0
 
 import (
 	"context"
+	"fmt"
 	"math/rand/v2"
 	nethttp "net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/plugin"
 )
 
@@ -58,6 +60,13 @@ func Provider(version string) plugin.ProviderFunc {
 					Description: "when the API key is associated with multiple organizations, this field is required. If an API key has one organization, this field is ignored. This can also be set via the ENV0_ORGANIZATION_ID environment variable.",
 					DefaultFunc: schema.EnvDefaultFunc(apiOrganizationIdEnv, nil),
 					Optional:    true,
+				},
+				"max_requests_per_minute": {
+					Type:             schema.TypeInt,
+					Description:      fmt.Sprintf("the maximum number of requests per minute that the provider sends to the env0 API, across all endpoints, from 1 to %d. Defaults to %d. Increase it to refresh large states faster. The per-endpoint limits of the env0 API still apply. This can also be set via the ENV0_MAX_REQUESTS_PER_MINUTE environment variable.", maxAllowedRequestsPerMinute, defaultMaxRequestsPerMinute),
+					DefaultFunc:      schema.EnvDefaultFunc("ENV0_MAX_REQUESTS_PER_MINUTE", defaultMaxRequestsPerMinute),
+					Optional:         true,
+					ValidateDiagFunc: validation.ToDiagFunc(validation.IntBetween(1, maxAllowedRequestsPerMinute)),
 				},
 			},
 			DataSourcesMap: map[string]*schema.Resource{
@@ -209,8 +218,10 @@ const (
 	maxCriticalPathRequestsPerMinute = 190
 	// Every request the provider sends per minute, across all paths. A safety net for the backend,
 	// not a WAF limit: requests from env0's own agents are exempt from the WAF, so this is the only
-	// limit they get. Raise it once prod runs at this rate look clean.
-	maxRequestsPerMinute = 2000
+	// limit they get. max_requests_per_minute can raise it, up to maxAllowedRequestsPerMinute, so a
+	// large state refreshes faster.
+	defaultMaxRequestsPerMinute = 2000
+	maxAllowedRequestsPerMinute = 4000
 )
 
 // retryWaitTimeFor returns how long to wait before the next attempt of a failed request.
@@ -345,6 +356,11 @@ func createRestyClient(ctx context.Context) *resty.Client {
 		})
 }
 
+func newRateLimiter(maxRequestsPerMinute int) *ratelimiter.KeyedLimiter {
+	return ratelimiter.NewKeyedLimiter(maxRequestsPerMinute, time.Minute,
+		http.PerPathRequestLimit(maxRequestsPerMinutePerPath, maxCriticalPathRequestsPerMinute))
+}
+
 func configureProvider(version string, p *schema.Provider) schema.ConfigureContextFunc {
 	userAgent := p.UserAgent("terraform-provider-env0", version)
 
@@ -365,8 +381,7 @@ func configureProvider(version string, p *schema.Provider) schema.ConfigureConte
 			ApiEndpoint: d.Get("api_endpoint").(string),
 			UserAgent:   userAgent,
 			RestClient:  createRestyClient(ctx),
-			RateLimiter: ratelimiter.NewKeyedLimiter(maxRequestsPerMinute, time.Minute,
-				http.PerPathRequestLimit(maxRequestsPerMinutePerPath, maxCriticalPathRequestsPerMinute)),
+			RateLimiter: newRateLimiter(d.Get("max_requests_per_minute").(int)),
 		})
 		if err != nil {
 			return nil, diag.Diagnostics{diag.Diagnostic{Severity: diag.Error, Summary: err.Error()}}
