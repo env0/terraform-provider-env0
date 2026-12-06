@@ -442,3 +442,15 @@ func TestRateLimiterCapsAllPathsTogether(t *testing.T) {
 
 	assert.False(t, limiter.Allow("GET /blueprints/c"))
 }
+
+func TestMaxRequestsPerMinuteFromEnvVarOutOfRange(t *testing.T) {
+	for _, value := range []string{"0", fmt.Sprint(maxAllowedRequestsPerMinute + 1), "abc"} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("ENV0_MAX_REQUESTS_PER_MINUTE", value)
+
+			diags := Provider("")().Validate(terraform.NewResourceConfigRaw(map[string]any{}))
+
+			assert.True(t, diags.HasError())
+		})
+	}
+}
