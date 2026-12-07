@@ -35,7 +35,7 @@ const initMaxAttempts = 3
 
 // A failed destroy or a cancelled job leaves the API keys a test created: the state lives on the runner.
 // Keys younger than leakedApiKeyMinAge may belong to a run still in progress.
-var testApiKeyName = regexp.MustCompile(`^(my-little-user-api-key|my-little-api-key|omitted-api-key-secret|api-key-with-permissions|api-key-custom-role|api-key-ip-allowlist|api-key)-([a-z]{5}|[a-z]{8})$`)
+var testApiKeyName = regexp.MustCompile(`^(my-little-user-api-key|my-little-api-key|omitted-api-key-secret|api-key-with-permissions|api-key-custom-role|api-key-ip-allowlist|custom-role-api-key)-([a-z]{5}|[a-z]{8})$`)
 
 const leakedApiKeyMinAge = 3 * time.Hour
 
@@ -64,8 +64,11 @@ func main() {
 
 	destroyMode := os.Getenv("DESTROY_MODE")
 
-	if err := runPreTestCleanup(deleteLeakedTestApiKeys); err != nil {
-		log.Printf("Deleting leaked test API keys failed: %v\n", err)
+	// Local runs point at the developer's own organization, where a key may have a matching name.
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		if err := runPreTestCleanup(deleteLeakedTestApiKeys); err != nil {
+			log.Printf("Deleting leaked test API keys failed: %v\n", err)
+		}
 	}
 
 	var wg sync.WaitGroup
@@ -464,21 +467,23 @@ func deleteLeakedTestApiKeys(apiClient client.ApiClientInterface) error {
 
 	deadline := time.Now().Add(leakedApiKeysDeleteBudget)
 
+	var deleteErrors []error
+
 	for _, apiKey := range leaked {
 		if time.Now().After(deadline) {
 			log.Println("Leaked test API keys delete budget reached, the next run continues")
 
-			return nil
+			break
 		}
 
 		log.Println("Deleting leaked test API key", apiKey.Name, apiKey.Id)
 
 		if err := apiClient.ApiKeyDelete(apiKey.Id); err != nil && !isNotFound(err) {
-			return err
+			deleteErrors = append(deleteErrors, fmt.Errorf("%s: %w", apiKey.Id, err))
 		}
 	}
 
-	return nil
+	return errors.Join(deleteErrors...)
 }
 
 // Another run sweeping at the same time may have deleted the key already.

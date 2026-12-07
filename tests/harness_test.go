@@ -31,14 +31,15 @@ func TestLeakedTestApiKeys(t *testing.T) {
 		apiKeyCreatedAgo("3", "omitted-api-key-secret-abcde", old, now),
 		apiKeyCreatedAgo("4", "api-key-with-permissions-abcde", old, now),
 		apiKeyCreatedAgo("5", "api-key-custom-role-abcde", old, now),
+		apiKeyCreatedAgo("8", "custom-role-api-key-wknoanlc", old, now),
 		apiKeyCreatedAgo("6", "api-key-ip-allowlist-abcde", old, now),
-		apiKeyCreatedAgo("7", "api-key-wknoanlc", old, now),
-		apiKeyCreatedAgo("young", "api-key-qwertyui", 10*time.Minute, now),
+		apiKeyCreatedAgo("plain-api-key-prefix", "api-key-readonly", old, now),
+		apiKeyCreatedAgo("young", "my-little-api-key-qwertyui", 10*time.Minute, now),
 		apiKeyCreatedAgo("ci-key", "TF provider repo Integration tests ", 365*24*time.Hour, now),
-		apiKeyCreatedAgo("hand-made", "taskcreds-atl-305", 365*24*time.Hour, now),
-		apiKeyCreatedAgo("upper-case-suffix", "api-key-ABCDE", old, now),
-		apiKeyCreatedAgo("other-suffix-length", "api-key-abcdef", old, now),
-		{Id: "no-created-at", Name: "api-key-abcde"},
+		apiKeyCreatedAgo("hand-made", "deploy-key", 365*24*time.Hour, now),
+		apiKeyCreatedAgo("upper-case-suffix", "my-little-api-key-ABCDE", old, now),
+		apiKeyCreatedAgo("other-suffix-length", "my-little-api-key-abcdef", old, now),
+		{Id: "no-created-at", Name: "my-little-api-key-abcde"},
 	}
 
 	var ids []string
@@ -46,13 +47,13 @@ func TestLeakedTestApiKeys(t *testing.T) {
 		ids = append(ids, apiKey.Id)
 	}
 
-	assert.Equal(t, []string{"1", "2", "3", "4", "5", "6", "7"}, ids)
+	assert.Equal(t, []string{"1", "2", "3", "4", "5", "8", "6"}, ids)
 }
 
 func TestDeleteLeakedTestApiKeys(t *testing.T) {
 	now := time.Now()
-	leakedApiKey := apiKeyCreatedAgo("auth0|leaked", "api-key-abcde", 30*24*time.Hour, now)
-	youngApiKey := apiKeyCreatedAgo("auth0|young", "api-key-fghij", 0, now)
+	leakedApiKey := apiKeyCreatedAgo("auth0|leaked", "my-little-api-key-abcde", 30*24*time.Hour, now)
+	youngApiKey := apiKeyCreatedAgo("auth0|young", "my-little-api-key-fghij", 0, now)
 	ciApiKey := apiKeyCreatedAgo("auth0|ci", "TF provider repo Integration tests ", 365*24*time.Hour, now)
 
 	t.Run("deletes only the leaked keys", func(t *testing.T) {
@@ -64,7 +65,7 @@ func TestDeleteLeakedTestApiKeys(t *testing.T) {
 	})
 
 	t.Run("skips a key another run deleted", func(t *testing.T) {
-		otherLeakedApiKey := apiKeyCreatedAgo("auth0|other", "api-key-klmno", 30*24*time.Hour, now)
+		otherLeakedApiKey := apiKeyCreatedAgo("auth0|other", "my-little-api-key-klmno", 30*24*time.Hour, now)
 		mock := client.NewMockApiClientInterface(gomock.NewController(t))
 		mock.EXPECT().ApiKeys().Return([]client.ApiKey{leakedApiKey, otherLeakedApiKey}, nil)
 		mock.EXPECT().ApiKeyDelete("auth0|leaked").Return(notFoundError{})
@@ -73,10 +74,12 @@ func TestDeleteLeakedTestApiKeys(t *testing.T) {
 		require.NoError(t, deleteLeakedTestApiKeys(mock))
 	})
 
-	t.Run("returns the delete error", func(t *testing.T) {
+	t.Run("keeps deleting after a failed delete and returns the error", func(t *testing.T) {
+		otherLeakedApiKey := apiKeyCreatedAgo("auth0|other", "my-little-api-key-klmno", 30*24*time.Hour, now)
 		mock := client.NewMockApiClientInterface(gomock.NewController(t))
-		mock.EXPECT().ApiKeys().Return([]client.ApiKey{leakedApiKey}, nil)
+		mock.EXPECT().ApiKeys().Return([]client.ApiKey{leakedApiKey, otherLeakedApiKey}, nil)
 		mock.EXPECT().ApiKeyDelete("auth0|leaked").Return(errors.New("boom"))
+		mock.EXPECT().ApiKeyDelete("auth0|other").Return(nil)
 
 		require.ErrorContains(t, deleteLeakedTestApiKeys(mock), "boom")
 	})
