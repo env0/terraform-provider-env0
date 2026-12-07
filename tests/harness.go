@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -30,6 +31,14 @@ var preTestCleanups = map[string]func(apiClient client.ApiClientInterface) error
 }
 
 const initMaxAttempts = 3
+
+// A failed destroy or a cancelled job leaves the API keys a test created: the state lives on the runner.
+// Keys younger than leakedApiKeyMinAge may belong to a run still in progress.
+var testApiKeyName = regexp.MustCompile(`^(my-little-user-api-key|my-little-api-key|omitted-api-key-secret|api-key-with-permissions|api-key-custom-role|api-key-ip-allowlist|api-key)-([a-z]{5}|[a-z]{8})$`)
+
+const leakedApiKeyMinAge = 3 * time.Hour
+
+const leakedApiKeysDeleteBudget = 2 * time.Minute
 
 type testResult struct {
 	name         string
@@ -53,6 +62,10 @@ func main() {
 	buildFakeTerraformRegistry()
 
 	destroyMode := os.Getenv("DESTROY_MODE")
+
+	if err := runPreTestCleanup(deleteLeakedTestApiKeys); err != nil {
+		log.Printf("Deleting leaked test API keys failed: %v\n", err)
+	}
 
 	var wg sync.WaitGroup
 
@@ -437,6 +450,53 @@ func deleteLogForwardings(apiClient client.ApiClientInterface, logForwardingType
 	}
 
 	return nil
+}
+
+func deleteLeakedTestApiKeys(apiClient client.ApiClientInterface) error {
+	apiKeys, err := apiClient.ApiKeys()
+	if err != nil {
+		return err
+	}
+
+	leaked := leakedTestApiKeys(apiKeys, time.Now())
+	log.Println(len(leaked), "leaked test API keys to delete")
+
+	deadline := time.Now().Add(leakedApiKeysDeleteBudget)
+
+	for _, apiKey := range leaked {
+		if time.Now().After(deadline) {
+			log.Println("Leaked test API keys delete budget reached, the next run continues")
+
+			return nil
+		}
+
+		log.Println("Deleting leaked test API key", apiKey.Name, apiKey.Id)
+
+		if err := apiClient.ApiKeyDelete(apiKey.Id); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func leakedTestApiKeys(apiKeys []client.ApiKey, now time.Time) []client.ApiKey {
+	var leaked []client.ApiKey
+
+	for _, apiKey := range apiKeys {
+		if !testApiKeyName.MatchString(apiKey.Name) {
+			continue
+		}
+
+		createdAt, err := time.Parse(time.RFC3339, apiKey.CreatedAt)
+		if err != nil || now.Sub(createdAt) < leakedApiKeyMinAge {
+			continue
+		}
+
+		leaked = append(leaked, apiKey)
+	}
+
+	return leaked
 }
 
 // environmentUiUrl returns a link to the environment in the env0 UI, derived from the
