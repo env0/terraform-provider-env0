@@ -11,6 +11,12 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+type notFoundError struct{}
+
+func (notFoundError) Error() string { return "404 Not Found" }
+
+func (notFoundError) NotFound() bool { return true }
+
 func apiKeyCreatedAgo(id string, name string, age time.Duration, now time.Time) client.ApiKey {
 	return client.ApiKey{Id: id, Name: name, CreatedAt: now.Add(-age).Format(time.RFC3339Nano)}
 }
@@ -53,6 +59,16 @@ func TestDeleteLeakedTestApiKeys(t *testing.T) {
 		mock := client.NewMockApiClientInterface(gomock.NewController(t))
 		mock.EXPECT().ApiKeys().Return([]client.ApiKey{leakedApiKey, youngApiKey, ciApiKey}, nil)
 		mock.EXPECT().ApiKeyDelete("auth0|leaked").Return(nil)
+
+		require.NoError(t, deleteLeakedTestApiKeys(mock))
+	})
+
+	t.Run("skips a key another run deleted", func(t *testing.T) {
+		otherLeakedApiKey := apiKeyCreatedAgo("auth0|other", "api-key-klmno", 30*24*time.Hour, now)
+		mock := client.NewMockApiClientInterface(gomock.NewController(t))
+		mock.EXPECT().ApiKeys().Return([]client.ApiKey{leakedApiKey, otherLeakedApiKey}, nil)
+		mock.EXPECT().ApiKeyDelete("auth0|leaked").Return(notFoundError{})
+		mock.EXPECT().ApiKeyDelete("auth0|other").Return(nil)
 
 		require.NoError(t, deleteLeakedTestApiKeys(mock))
 	})

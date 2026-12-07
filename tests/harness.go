@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/url"
@@ -472,12 +473,19 @@ func deleteLeakedTestApiKeys(apiClient client.ApiClientInterface) error {
 
 		log.Println("Deleting leaked test API key", apiKey.Name, apiKey.Id)
 
-		if err := apiClient.ApiKeyDelete(apiKey.Id); err != nil {
+		if err := apiClient.ApiKeyDelete(apiKey.Id); err != nil && !isNotFound(err) {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// Another run sweeping at the same time may have deleted the key already.
+func isNotFound(err error) bool {
+	var notFoundError interface{ NotFound() bool }
+
+	return errors.As(err, &notFoundError) && notFoundError.NotFound()
 }
 
 func leakedTestApiKeys(apiKeys []client.ApiKey, now time.Time) []client.ApiKey {
