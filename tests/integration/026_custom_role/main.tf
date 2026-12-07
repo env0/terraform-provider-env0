@@ -59,7 +59,7 @@ data "env0_custom_role" "team_resource2" {
 
 
 resource "env0_api_key" "test_api_key" {
-  name = "api-key-${random_string.random.result}"
+  name = "custom-role-api-key-${random_string.random.result}"
 }
 
 resource "env0_user_organization_assignment" "user_org" {
