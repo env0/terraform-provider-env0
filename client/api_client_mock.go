@@ -199,6 +199,21 @@ func (mr *MockApiClientInterfaceMockRecorder) ApiEndpoint() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ApiEndpoint", reflect.TypeOf((*MockApiClientInterface)(nil).ApiEndpoint))
 }
 
+// ApiKey mocks base method.
+func (m *MockApiClientInterface) ApiKey(arg0 string) (*ApiKey, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ApiKey", arg0)
+	ret0, _ := ret[0].(*ApiKey)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ApiKey indicates an expected call of ApiKey.
+func (mr *MockApiClientInterfaceMockRecorder) ApiKey(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ApiKey", reflect.TypeOf((*MockApiClientInterface)(nil).ApiKey), arg0)
+}
+
 // ApiKeyCreate mocks base method.
 func (m *MockApiClientInterface) ApiKeyCreate(arg0 ApiKeyCreatePayload) (*ApiKey, error) {
 	m.ctrl.T.Helper()

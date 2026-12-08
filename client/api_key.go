@@ -1,5 +1,7 @@
 package client
 
+import "net/url"
+
 type ApiKey struct {
 	Id               string            `json:"id"`
 	Name             string            `json:"name"`
@@ -75,6 +77,16 @@ func (client *ApiClient) ApiKeyDelete(id string) error {
 func (client *ApiClient) ApiKeyUpdateIpAllowlist(id string, rules []IpAllowlistRule) (*ApiKey, error) {
 	var result ApiKey
 	if err := client.http.Put("/api-keys/"+id+"/ip-allowlist", ApiKeyUpdateIpAllowlistPayload{IpAllowlist: rules}, &result); err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+// ApiKey reads one key. Ids hold characters such as "|" (e.g. "auth0|abc"), so the id is escaped.
+func (client *ApiClient) ApiKey(id string) (*ApiKey, error) {
+	var result ApiKey
+	if err := client.http.Get("/api-keys/"+url.PathEscape(id), nil, &result); err != nil {
 		return nil, err
 	}
 

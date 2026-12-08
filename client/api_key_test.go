@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"encoding/json"
+	"errors"
 
 	. "github.com/env0/terraform-provider-env0/client"
 	"github.com/jinzhu/copier"
@@ -44,6 +45,55 @@ var _ = Describe("ApiKey Client", func() {
 
 		It("Should return ApiKeys", func() {
 			Expect(returnedApiKeys).To(Equal(mockApiKeys))
+		})
+	})
+
+	Describe("Get ApiKey", func() {
+		var (
+			returnedApiKey *ApiKey
+			err            error
+		)
+
+		BeforeEach(func() {
+			// Ids hold a "|", so the id is escaped in the path. No organizationId is sent.
+			httpCall = mockHttpClient.EXPECT().
+				Get("/api-keys/auth0%7Cabc", nil, gomock.Any()).
+				Do(func(path string, request any, response *ApiKey) {
+					*response = mockApiKey
+				})
+			returnedApiKey, err = apiClient.ApiKey("auth0|abc")
+		})
+
+		It("Should send GET request with the escaped id", func() {
+			httpCall.Times(1)
+		})
+
+		It("Should not return error", func() {
+			Expect(err).To(BeNil())
+		})
+
+		It("Should return the ApiKey", func() {
+			Expect(*returnedApiKey).To(Equal(mockApiKey))
+		})
+	})
+
+	Describe("Get ApiKey failure", func() {
+		var (
+			returnedApiKey *ApiKey
+			err            error
+		)
+
+		BeforeEach(func() {
+			httpCall = mockHttpClient.EXPECT().
+				Get("/api-keys/"+mockApiKey.Id, nil, gomock.Any()).
+				Return(errors.New("error"))
+			returnedApiKey, err = apiClient.ApiKey(mockApiKey.Id)
+		})
+
+		It("Should return the error and no ApiKey", func() {
+			httpCall.Times(1)
+			Expect(err).To(MatchError("error"))
+			Expect(returnedApiKey).To(BeNil())
 		})
 	})
 

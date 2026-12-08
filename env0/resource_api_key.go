@@ -217,18 +217,27 @@ func resourceApiKeyDelete(ctx context.Context, d *schema.ResourceData, meta any)
 func getApiKeyById(id string, meta any) (*client.ApiKey, error) {
 	apiClient := meta.(client.ApiClientInterface)
 
-	apiKeys, err := apiClient.ApiKeys()
+	// Cached after the first call, so a refresh still costs one request per key.
+	organizationId, err := apiClient.OrganizationId()
 	if err != nil {
 		return nil, err
 	}
 
-	for _, apiKey := range apiKeys {
-		if apiKey.Id == id {
-			return &apiKey, nil
+	apiKey, err := apiClient.ApiKey(id)
+	if err != nil {
+		if driftDetected(err) {
+			return nil, ErrNotFound
 		}
+
+		return nil, err
 	}
 
-	return nil, ErrNotFound
+	// The list was scoped to the provider's organization; GET by id answers for any organization the caller can edit.
+	if apiKey.OrganizationId != organizationId {
+		return nil, ErrNotFound
+	}
+
+	return apiKey, nil
 }
 
 func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
