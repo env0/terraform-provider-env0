@@ -236,7 +236,35 @@ func TestUnitApiKeyResource(t *testing.T) {
 				Name:        apiKey.Name,
 				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
 			}).Times(1).Return(&apiKey, nil)
-			// The name is resolved from the list once; every read after that is by id.
+			// The name misses as an id, is resolved from the list once, and every read after that is by id.
+			mock.EXPECT().ApiKey(apiKey.Name).Times(1).Return(nil, http.NewMockFailedResponseError(404))
+			mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKey}, nil)
+			mock.EXPECT().ApiKey(apiKey.Id).Times(2).DoAndReturn(readApiKey(apiKey))
+			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Import By Name falls back when the id lookup is forbidden", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": apiKey.Name,
+					}),
+				},
+				{
+					ResourceName:      resourceNameImport,
+					ImportState:       true,
+					ImportStateId:     apiKey.Name,
+					ImportStateVerify: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil)
+			mock.EXPECT().ApiKey(apiKey.Name).Times(1).Return(nil, http.NewMockFailedResponseError(403))
 			mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKey}, nil)
 			mock.EXPECT().ApiKey(apiKey.Id).Times(2).DoAndReturn(readApiKey(apiKey))
 			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
@@ -271,6 +299,38 @@ func TestUnitApiKeyResource(t *testing.T) {
 		})
 	})
 
+	t.Run("Import By Auth0 Id", func(t *testing.T) {
+		auth0ApiKey := apiKey
+		auth0ApiKey.Id = "auth0|6553c6d1a7dbb5c3b1a2f3e4"
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": auth0ApiKey.Name,
+					}),
+				},
+				{
+					ResourceName:      resourceNameImport,
+					ImportState:       true,
+					ImportStateId:     auth0ApiKey.Id,
+					ImportStateVerify: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
+				Name:        auth0ApiKey.Name,
+				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
+			}).Times(1).Return(&auth0ApiKey, nil)
+			mock.EXPECT().ApiKey(auth0ApiKey.Id).Times(3).DoAndReturn(readApiKey(auth0ApiKey))
+			mock.EXPECT().ApiKeys().Times(0)
+			mock.EXPECT().ApiKeyDelete(auth0ApiKey.Id).Times(1)
+		})
+	})
+
 	t.Run("Import By Id Not Found", func(t *testing.T) {
 		testCase := resource.TestCase{
 			Steps: []resource.TestStep{
@@ -284,7 +344,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 					ImportState:       true,
 					ImportStateId:     apiKey.Id,
 					ImportStateVerify: true,
-					ExpectError:       regexp.MustCompile(fmt.Sprintf("api key with id %s not found", apiKey.Id)),
+					ExpectError:       regexp.MustCompile(fmt.Sprintf("api key with id or name %s not found", apiKey.Id)),
 				},
 			},
 		}
@@ -297,6 +357,38 @@ func TestUnitApiKeyResource(t *testing.T) {
 			}).Times(1).Return(&updatedApiKey, nil)
 			mock.EXPECT().ApiKey(updatedApiKey.Id).Times(1).DoAndReturn(readApiKey(updatedApiKey))
 			mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, http.NewMockFailedResponseError(404))
+			mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{updatedApiKey}, nil)
+			mock.EXPECT().ApiKeyDelete(updatedApiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Import By Id Failure does not fall back to the name", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": updatedApiKey.Name,
+					}),
+				},
+				{
+					ResourceName:      resourceNameImport,
+					ImportState:       true,
+					ImportStateId:     apiKey.Id,
+					ImportStateVerify: true,
+					ExpectError:       regexp.MustCompile(`Error: error\n`),
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
+				Name:        updatedApiKey.Name,
+				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
+			}).Times(1).Return(&updatedApiKey, nil)
+			mock.EXPECT().ApiKey(updatedApiKey.Id).Times(1).DoAndReturn(readApiKey(updatedApiKey))
+			mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, errors.New("error"))
+			mock.EXPECT().ApiKeys().Times(0)
 			mock.EXPECT().ApiKeyDelete(updatedApiKey.Id).Times(1)
 		})
 	})

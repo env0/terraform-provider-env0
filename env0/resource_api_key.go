@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/env0/terraform-provider-env0/client"
+	"github.com/env0/terraform-provider-env0/client/http"
 	"github.com/google/uuid"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -257,7 +258,7 @@ func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
 	}
 
 	if len(foundApiKeys) == 0 {
-		return nil, fmt.Errorf("api key with name %v not found", name)
+		return nil, fmt.Errorf("api key with name %v %w", name, ErrNotFound)
 	}
 
 	if len(foundApiKeys) > 1 {
@@ -267,24 +268,28 @@ func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
 	return &foundApiKeys[0], nil
 }
 
-func getApiKey(ctx context.Context, id string, meta any) (*client.ApiKey, error) {
-	_, err := uuid.Parse(id)
-	if err == nil {
-		tflog.Info(ctx, "Resolving api key by id", map[string]any{"id": id})
+// Ids are Auth0 user ids (auth0|...), not UUIDs, so the id lookup goes first and a miss falls back to the name.
+// A 403 falls back too: a name the id route does not accept (e.g. one holding a "/") can be answered by the gateway.
+func getApiKey(ctx context.Context, idOrName string, meta any) (*client.ApiKey, error) {
+	tflog.Info(ctx, "Resolving api key by id", map[string]any{"id": idOrName})
 
-		return getApiKeyById(id, meta)
-	} else {
-		tflog.Info(ctx, "Resolving api key by name", map[string]any{"name": id})
+	apiKey, err := getApiKeyById(idOrName, meta)
 
-		return getApiKeyByName(id, meta)
+	var failedResponseError *http.FailedResponseError
+	if err == nil || !(errors.Is(err, ErrNotFound) || errors.As(err, &failedResponseError) && failedResponseError.Forbidden()) {
+		return apiKey, err
 	}
+
+	tflog.Info(ctx, "No api key with this id, resolving api key by name", map[string]any{"name": idOrName})
+
+	return getApiKeyByName(idOrName, meta)
 }
 
 func resourceApiKeyImport(ctx context.Context, d *schema.ResourceData, meta any) ([]*schema.ResourceData, error) {
 	apiKey, err := getApiKey(ctx, d.Id(), meta)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return nil, fmt.Errorf("api key with id %v not found", d.Id())
+			return nil, fmt.Errorf("api key with id or name %v not found", d.Id())
 		}
 
 		return nil, err
