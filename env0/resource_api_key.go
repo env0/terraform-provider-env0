@@ -268,15 +268,19 @@ func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
 	return &foundApiKeys[0], nil
 }
 
+func isApiKeyIdMiss(err error) bool {
+	var failedResponseError *http.FailedResponseError
+
+	return errors.Is(err, ErrNotFound) || (errors.As(err, &failedResponseError) && failedResponseError.Forbidden())
+}
+
 // Ids are Auth0 user ids (auth0|...), not UUIDs, so the id lookup goes first and a miss falls back to the name.
 // A 403 falls back too: a name the id route does not accept (e.g. one holding a "/") can be answered by the gateway.
 func getApiKey(ctx context.Context, idOrName string, meta any) (*client.ApiKey, error) {
 	tflog.Info(ctx, "Resolving api key by id", map[string]any{"id": idOrName})
 
 	apiKey, err := getApiKeyById(idOrName, meta)
-
-	var failedResponseError *http.FailedResponseError
-	if err == nil || !(errors.Is(err, ErrNotFound) || errors.As(err, &failedResponseError) && failedResponseError.Forbidden()) {
+	if err == nil || !isApiKeyIdMiss(err) {
 		return apiKey, err
 	}
 

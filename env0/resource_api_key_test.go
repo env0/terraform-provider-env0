@@ -301,7 +301,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 
 	t.Run("Import By Auth0 Id", func(t *testing.T) {
 		auth0ApiKey := apiKey
-		auth0ApiKey.Id = "auth0|6553c6d1a7dbb5c3b1a2f3e4"
+		auth0ApiKey.Id = "auth0|abc123"
 
 		testCase := resource.TestCase{
 			Steps: []resource.TestStep{

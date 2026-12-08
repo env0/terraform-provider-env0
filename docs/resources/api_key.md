@@ -143,6 +143,6 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-terraform import env0_api_key.by_id 'auth0|6553c6d1a7dbb5c3b1a2f3e4'
+terraform import env0_api_key.by_id 'auth0|xxxxxxxxxxxxxxxxxxxxxxxx'
 terraform import env0_api_key.by_name api-key-name"
 ```
