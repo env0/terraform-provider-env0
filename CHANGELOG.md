@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.1](https://github.com/env0/terraform-provider-env0/compare/v1.42.0...v1.42.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* Read one env0_api_key by id instead of listing every key (APO-1921) ([#1203](https://github.com/env0/terraform-provider-env0/issues/1203)) ([7da92fe](https://github.com/env0/terraform-provider-env0/commit/7da92fe57540a445529122904bedf4664501f4f7))
+
 ## [1.42.0](https://github.com/env0/terraform-provider-env0/compare/v1.41.0...v1.42.0) (2026-12-06)
 
 
