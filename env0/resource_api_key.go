@@ -81,6 +81,11 @@ func resourceApiKey() *schema.Resource {
 				Description: "if set to 'true' will omit the api_key_secret from the state. This would mean that the api_key_secret cannot be used",
 				Optional:    true,
 				ForceNew:    true,
+				// An imported key has no secret in the state, so there is nothing to omit and setting 'true' must not
+				// replace the key. A new key (no id yet) or a key that holds a secret keeps the replacement.
+				DiffSuppressFunc: func(_, _, newValue string, d *schema.ResourceData) bool {
+					return d.Id() != "" && newValue == "true" && d.Get("api_key_secret").(string) == ""
+				},
 			},
 			"api_key_secret": {
 				Type:        schema.TypeString,

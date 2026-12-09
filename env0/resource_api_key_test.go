@@ -331,6 +331,69 @@ func TestUnitApiKeyResource(t *testing.T) {
 		})
 	})
 
+	t.Run("Import with omit_api_key_secret does not replace the key", func(t *testing.T) {
+		// The API never returns the secret after creation, so an imported key has none in the state.
+		readWithoutSecret := apiKey
+		readWithoutSecret.ApiKeySecret = ""
+
+		config := resourceConfigCreate(resourceType, resourceName, map[string]any{
+			"name":                apiKey.Name,
+			"omit_api_key_secret": true,
+		})
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config:             config,
+					ResourceName:       resourceNameImport,
+					ImportState:        true,
+					ImportStateId:      apiKey.Id,
+					ImportStatePersist: true,
+				},
+				{
+					Config:   config,
+					PlanOnly: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(0)
+			mock.EXPECT().ApiKey(apiKey.Id).AnyTimes().DoAndReturn(readApiKey(readWithoutSecret))
+			mock.EXPECT().ApiKeys().Times(0)
+			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Setting omit_api_key_secret on a key that holds a secret still replaces it", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": apiKey.Name,
+					}),
+					Check: resource.TestCheckResourceAttr(accessor, "api_key_secret", apiKey.ApiKeySecret),
+				},
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":                apiKey.Name,
+						"omit_api_key_secret": true,
+					}),
+					PlanOnly:           true,
+					ExpectNonEmptyPlan: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil)
+			mock.EXPECT().ApiKey(apiKey.Id).AnyTimes().DoAndReturn(readApiKey(apiKey))
+			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
+		})
+	})
+
 	t.Run("Import By Id Not Found", func(t *testing.T) {
 		testCase := resource.TestCase{
 			Steps: []resource.TestStep{
