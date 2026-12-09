@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/env0/terraform-provider-env0/client"
+	"github.com/env0/terraform-provider-env0/client/http"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 	"go.uber.org/mock/gomock"
@@ -66,6 +67,15 @@ func TestUnitApiKeyResource(t *testing.T) {
 		OrganizationRole: customRoleId,
 	}
 
+	// Returns a copy per call, the way the client decodes a fresh key, since the read clears its secret.
+	readApiKey := func(key client.ApiKey) func(string) (*client.ApiKey, error) {
+		return func(string) (*client.ApiKey, error) {
+			read := key
+
+			return &read, nil
+		}
+	}
+
 	t.Run("Success - Admin", func(t *testing.T) {
 		testCase := resource.TestCase{
 			Steps: []resource.TestStep{
@@ -98,18 +108,19 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 					Name:        apiKey.Name,
 					Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
 				}).Times(1).Return(&apiKey, nil),
-				mock.EXPECT().ApiKeys().Times(2).Return([]client.ApiKey{apiKey}, nil),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(2).DoAndReturn(readApiKey(apiKey)),
 				mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1),
 				mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 					Name:        updatedApiKey.Name,
 					Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
 				}).Times(1).Return(&updatedApiKey, nil),
-				mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{updatedApiKey}, nil),
+				mock.EXPECT().ApiKey(updatedApiKey.Id).Times(1).DoAndReturn(readApiKey(updatedApiKey)),
 				mock.EXPECT().ApiKeyDelete(updatedApiKey.Id).Times(1),
 			)
 		})
@@ -133,6 +144,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 					Name: apiKeyUser.Name,
@@ -140,7 +152,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 						OrganizationRole: apiKeyUser.OrganizationRole,
 					},
 				}).Times(1).Return(&apiKeyUser, nil),
-				mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKeyUser}, nil),
+				mock.EXPECT().ApiKey(apiKeyUser.Id).Times(1).DoAndReturn(readApiKey(apiKeyUser)),
 				mock.EXPECT().ApiKeyDelete(apiKeyUser.Id).Times(1),
 			)
 		})
@@ -166,6 +178,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 					Name: apiKey.Name,
@@ -173,7 +186,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 						OrganizationRole: apiKey.OrganizationRole,
 					},
 				}).Times(1).Return(&apiKey, nil),
-				mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKey}, nil),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).DoAndReturn(readApiKey(apiKey)),
 				mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1),
 			)
 		})
@@ -192,6 +205,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 				Name:        apiKey.Name,
 				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
@@ -217,11 +231,42 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 				Name:        apiKey.Name,
 				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
 			}).Times(1).Return(&apiKey, nil)
-			mock.EXPECT().ApiKeys().Times(3).Return([]client.ApiKey{apiKey}, nil)
+			// The name misses as an id, is resolved from the list once, and every read after that is by id.
+			mock.EXPECT().ApiKey(apiKey.Name).Times(1).Return(nil, http.NewMockFailedResponseError(404))
+			mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKey}, nil)
+			mock.EXPECT().ApiKey(apiKey.Id).Times(2).DoAndReturn(readApiKey(apiKey))
+			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Import By Name falls back when the id lookup is forbidden", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": apiKey.Name,
+					}),
+				},
+				{
+					ResourceName:      resourceNameImport,
+					ImportState:       true,
+					ImportStateId:     apiKey.Name,
+					ImportStateVerify: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil)
+			mock.EXPECT().ApiKey(apiKey.Name).Times(1).Return(nil, http.NewMockFailedResponseError(403))
+			mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKey}, nil)
+			mock.EXPECT().ApiKey(apiKey.Id).Times(2).DoAndReturn(readApiKey(apiKey))
 			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
 		})
 	})
@@ -244,11 +289,107 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 				Name:        apiKey.Name,
 				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
 			}).Times(1).Return(&apiKey, nil)
-			mock.EXPECT().ApiKeys().Times(3).Return([]client.ApiKey{apiKey}, nil)
+			mock.EXPECT().ApiKey(apiKey.Id).Times(3).DoAndReturn(readApiKey(apiKey))
+			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Import By Auth0 Id", func(t *testing.T) {
+		auth0ApiKey := apiKey
+		auth0ApiKey.Id = "auth0|abc123"
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": auth0ApiKey.Name,
+					}),
+				},
+				{
+					ResourceName:      resourceNameImport,
+					ImportState:       true,
+					ImportStateId:     auth0ApiKey.Id,
+					ImportStateVerify: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
+				Name:        auth0ApiKey.Name,
+				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
+			}).Times(1).Return(&auth0ApiKey, nil)
+			mock.EXPECT().ApiKey(auth0ApiKey.Id).Times(3).DoAndReturn(readApiKey(auth0ApiKey))
+			mock.EXPECT().ApiKeys().Times(0)
+			mock.EXPECT().ApiKeyDelete(auth0ApiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Import with omit_api_key_secret does not replace the key", func(t *testing.T) {
+		// The API never returns the secret after creation, so an imported key has none in the state.
+		readWithoutSecret := apiKey
+		readWithoutSecret.ApiKeySecret = ""
+
+		config := resourceConfigCreate(resourceType, resourceName, map[string]any{
+			"name":                apiKey.Name,
+			"omit_api_key_secret": true,
+		})
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config:             config,
+					ResourceName:       resourceNameImport,
+					ImportState:        true,
+					ImportStateId:      apiKey.Id,
+					ImportStatePersist: true,
+				},
+				{
+					Config:   config,
+					PlanOnly: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(0)
+			mock.EXPECT().ApiKey(apiKey.Id).AnyTimes().DoAndReturn(readApiKey(readWithoutSecret))
+			mock.EXPECT().ApiKeys().Times(0)
+			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Setting omit_api_key_secret on a key that holds a secret still replaces it", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": apiKey.Name,
+					}),
+					Check: resource.TestCheckResourceAttr(accessor, "api_key_secret", apiKey.ApiKeySecret),
+				},
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name":                apiKey.Name,
+						"omit_api_key_secret": true,
+					}),
+					PlanOnly:           true,
+					ExpectNonEmptyPlan: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil)
+			mock.EXPECT().ApiKey(apiKey.Id).AnyTimes().DoAndReturn(readApiKey(apiKey))
 			mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1)
 		})
 	})
@@ -266,18 +407,129 @@ func TestUnitApiKeyResource(t *testing.T) {
 					ImportState:       true,
 					ImportStateId:     apiKey.Id,
 					ImportStateVerify: true,
-					ExpectError:       regexp.MustCompile(fmt.Sprintf("api key with id %s not found", apiKey.Id)),
+					ExpectError:       regexp.MustCompile(fmt.Sprintf("api key with id or name %s not found", apiKey.Id)),
 				},
 			},
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 				Name:        updatedApiKey.Name,
 				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
 			}).Times(1).Return(&updatedApiKey, nil)
-			mock.EXPECT().ApiKeys().Times(2).Return([]client.ApiKey{updatedApiKey}, nil)
+			mock.EXPECT().ApiKey(updatedApiKey.Id).Times(1).DoAndReturn(readApiKey(updatedApiKey))
+			mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, http.NewMockFailedResponseError(404))
+			mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{updatedApiKey}, nil)
 			mock.EXPECT().ApiKeyDelete(updatedApiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Import By Id Failure does not fall back to the name", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": updatedApiKey.Name,
+					}),
+				},
+				{
+					ResourceName:      resourceNameImport,
+					ImportState:       true,
+					ImportStateId:     apiKey.Id,
+					ImportStateVerify: true,
+					ExpectError:       regexp.MustCompile(`Error: error\n`),
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
+				Name:        updatedApiKey.Name,
+				Permissions: client.ApiKeyPermissions{OrganizationRole: "Admin"},
+			}).Times(1).Return(&updatedApiKey, nil)
+			mock.EXPECT().ApiKey(updatedApiKey.Id).Times(1).DoAndReturn(readApiKey(updatedApiKey))
+			mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, errors.New("error"))
+			mock.EXPECT().ApiKeys().Times(0)
+			mock.EXPECT().ApiKeyDelete(updatedApiKey.Id).Times(1)
+		})
+	})
+
+	t.Run("Drift - a key deleted outside Terraform is removed from state", func(t *testing.T) {
+		config := resourceConfigCreate(resourceType, resourceName, map[string]any{
+			"name": apiKey.Name,
+		})
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{Config: config},
+				{
+					Config:             config,
+					PlanOnly:           true,
+					ExpectNonEmptyPlan: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			gomock.InOrder(
+				mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).DoAndReturn(readApiKey(apiKey)),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, http.NewMockFailedResponseError(404)),
+			)
+		})
+	})
+
+	t.Run("Drift - a key of another organization is removed from state", func(t *testing.T) {
+		config := resourceConfigCreate(resourceType, resourceName, map[string]any{
+			"name": apiKey.Name,
+		})
+
+		apiKeyOtherOrganization := apiKey
+		apiKeyOtherOrganization.OrganizationId = "other-org"
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{Config: config},
+				{
+					Config:             config,
+					PlanOnly:           true,
+					ExpectNonEmptyPlan: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			gomock.InOrder(
+				mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).DoAndReturn(readApiKey(apiKey)),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).DoAndReturn(readApiKey(apiKeyOtherOrganization)),
+			)
+		})
+	})
+
+	t.Run("Read Failure", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"name": apiKey.Name,
+					}),
+					ExpectError: regexp.MustCompile("could not get api key: error"),
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+			gomock.InOrder(
+				mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil),
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, errors.New("error")),
+				mock.EXPECT().ApiKeyDelete(apiKey.Id).Times(1),
+			)
 		})
 	})
 
@@ -307,6 +559,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 					Name: apiKeyWithProjectPermissions.Name,
@@ -317,7 +570,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 						},
 					},
 				}).Times(1).Return(&apiKeyWithProjectPermissions, nil),
-				mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKeyWithProjectPermissions}, nil),
+				mock.EXPECT().ApiKey(apiKeyWithProjectPermissions.Id).Times(1).DoAndReturn(readApiKey(apiKeyWithProjectPermissions)),
 				mock.EXPECT().ApiKeyDelete(apiKeyWithProjectPermissions.Id).Times(1),
 			)
 		})
@@ -349,6 +602,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(client.ApiKeyCreatePayload{
 					Name: apiKeyWithCustomRole.Name,
@@ -359,7 +613,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 						},
 					},
 				}).Times(1).Return(&apiKeyWithCustomRole, nil),
-				mock.EXPECT().ApiKeys().Times(1).Return([]client.ApiKey{apiKeyWithCustomRole}, nil),
+				mock.EXPECT().ApiKey(apiKeyWithCustomRole.Id).Times(1).DoAndReturn(readApiKey(apiKeyWithCustomRole)),
 				mock.EXPECT().ApiKeyDelete(apiKeyWithCustomRole.Id).Times(1),
 			)
 		})
@@ -385,6 +639,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			// No API calls expected since validation fails
 		})
 	})
@@ -407,8 +662,10 @@ func TestUnitApiKeyResource(t *testing.T) {
 		stored := key
 		stored.ApiKeySecret = ""
 
-		mock.EXPECT().ApiKeys().AnyTimes().DoAndReturn(func() ([]client.ApiKey, error) {
-			return []client.ApiKey{stored}, nil
+		mock.EXPECT().ApiKey(key.Id).AnyTimes().DoAndReturn(func(string) (*client.ApiKey, error) {
+			read := stored
+
+			return &read, nil
 		})
 
 		return func(rules []client.IpAllowlistRule) *client.ApiKey {
@@ -461,6 +718,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			store := mockStoredAllowlist(mock, apiKey)
 			storeRules := func(_ string, rules []client.IpAllowlistRule) (*client.ApiKey, error) { return store(rules), nil }
 
@@ -499,6 +757,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			store = mockStoredAllowlist(mock, apiKey)
 
 			gomock.InOrder(
@@ -531,6 +790,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			store := mockStoredAllowlist(mock, apiKey)
 
 			gomock.InOrder(
@@ -557,6 +817,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil),
 				mock.EXPECT().ApiKeyUpdateIpAllowlist(apiKey.Id, updatedAllowlistRules).Times(1).Return(nil, errors.New("error")),
@@ -579,6 +840,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			gomock.InOrder(
 				mock.EXPECT().ApiKeyCreate(gomock.Any()).Times(1).Return(&apiKey, nil),
 				mock.EXPECT().ApiKeyUpdateIpAllowlist(apiKey.Id, updatedAllowlistRules).Times(1).Return(nil, errors.New("error")),
@@ -607,6 +869,7 @@ func TestUnitApiKeyResource(t *testing.T) {
 		}
 
 		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
 			store := mockStoredAllowlist(mock, apiKey)
 
 			gomock.InOrder(

@@ -116,6 +116,7 @@ type ApiClientInterface interface {
 	ApiKeyCreate(payload ApiKeyCreatePayload) (*ApiKey, error)
 	ApiKeyDelete(id string) error
 	ApiKeyUpdateIpAllowlist(id string, rules []IpAllowlistRule) (*ApiKey, error)
+	ApiKey(id string) (*ApiKey, error)
 	ApiKeys() ([]ApiKey, error)
 	AssignAgentsToProjects(payload AssignProjectsAgentsAssignmentsPayload) (*ProjectsAgentsAssignments, error)
 	ProjectsAgentsAssignments() (*ProjectsAgentsAssignments, error)

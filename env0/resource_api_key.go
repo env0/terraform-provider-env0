@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/env0/terraform-provider-env0/client"
+	"github.com/env0/terraform-provider-env0/client/http"
 	"github.com/google/uuid"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -80,6 +81,11 @@ func resourceApiKey() *schema.Resource {
 				Description: "if set to 'true' will omit the api_key_secret from the state. This would mean that the api_key_secret cannot be used",
 				Optional:    true,
 				ForceNew:    true,
+				// An imported key has no secret in the state, so there is nothing to omit and setting 'true' must not
+				// replace the key. A new key (no id yet) or a key that holds a secret keeps the replacement.
+				DiffSuppressFunc: func(_, _, newValue string, d *schema.ResourceData) bool {
+					return d.Id() != "" && newValue == "true" && d.Get("api_key_secret").(string) == ""
+				},
 			},
 			"api_key_secret": {
 				Type:        schema.TypeString,
@@ -217,18 +223,27 @@ func resourceApiKeyDelete(ctx context.Context, d *schema.ResourceData, meta any)
 func getApiKeyById(id string, meta any) (*client.ApiKey, error) {
 	apiClient := meta.(client.ApiClientInterface)
 
-	apiKeys, err := apiClient.ApiKeys()
+	// Cached after the first call, so a refresh still costs one request per key.
+	organizationId, err := apiClient.OrganizationId()
 	if err != nil {
 		return nil, err
 	}
 
-	for _, apiKey := range apiKeys {
-		if apiKey.Id == id {
-			return &apiKey, nil
+	apiKey, err := apiClient.ApiKey(id)
+	if err != nil {
+		if driftDetected(err) {
+			return nil, ErrNotFound
 		}
+
+		return nil, err
 	}
 
-	return nil, ErrNotFound
+	// The list was scoped to the provider's organization; GET by id answers for any organization the caller can edit.
+	if apiKey.OrganizationId != organizationId {
+		return nil, ErrNotFound
+	}
+
+	return apiKey, nil
 }
 
 func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
@@ -248,7 +263,7 @@ func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
 	}
 
 	if len(foundApiKeys) == 0 {
-		return nil, fmt.Errorf("api key with name %v not found", name)
+		return nil, fmt.Errorf("api key with name %v %w", name, ErrNotFound)
 	}
 
 	if len(foundApiKeys) > 1 {
@@ -258,24 +273,32 @@ func getApiKeyByName(name string, meta any) (*client.ApiKey, error) {
 	return &foundApiKeys[0], nil
 }
 
-func getApiKey(ctx context.Context, id string, meta any) (*client.ApiKey, error) {
-	_, err := uuid.Parse(id)
-	if err == nil {
-		tflog.Info(ctx, "Resolving api key by id", map[string]any{"id": id})
+func isApiKeyIdMiss(err error) bool {
+	var failedResponseError *http.FailedResponseError
 
-		return getApiKeyById(id, meta)
-	} else {
-		tflog.Info(ctx, "Resolving api key by name", map[string]any{"name": id})
+	return errors.Is(err, ErrNotFound) || (errors.As(err, &failedResponseError) && failedResponseError.Forbidden())
+}
 
-		return getApiKeyByName(id, meta)
+// Ids are Auth0 user ids (auth0|...), not UUIDs, so the id lookup goes first and a miss falls back to the name.
+// A 403 falls back too: a name the id route does not accept (e.g. one holding a "/") can be answered by the gateway.
+func getApiKey(ctx context.Context, idOrName string, meta any) (*client.ApiKey, error) {
+	tflog.Info(ctx, "Resolving api key by id", map[string]any{"id": idOrName})
+
+	apiKey, err := getApiKeyById(idOrName, meta)
+	if err == nil || !isApiKeyIdMiss(err) {
+		return apiKey, err
 	}
+
+	tflog.Info(ctx, "No api key with this id, resolving api key by name", map[string]any{"name": idOrName})
+
+	return getApiKeyByName(idOrName, meta)
 }
 
 func resourceApiKeyImport(ctx context.Context, d *schema.ResourceData, meta any) ([]*schema.ResourceData, error) {
 	apiKey, err := getApiKey(ctx, d.Id(), meta)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return nil, fmt.Errorf("api key with id %v not found", d.Id())
+			return nil, fmt.Errorf("api key with id or name %v not found", d.Id())
 		}
 
 		return nil, err

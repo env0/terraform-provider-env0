@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/env0/terraform-provider-env0/client"
+	"github.com/env0/terraform-provider-env0/client/http"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 )
 
@@ -12,20 +13,22 @@ func TestApiKeyDataSource(t *testing.T) {
 	t.Parallel()
 
 	apiKey := client.ApiKey{
-		Id:           "id0",
-		Name:         "name0",
-		ApiKeyId:     "keyid0",
-		ApiKeySecret: "secret0",
+		Id:             "id0",
+		Name:           "name0",
+		ApiKeyId:       "keyid0",
+		ApiKeySecret:   "secret0",
+		OrganizationId: "org",
 		IpAllowlist: []client.IpAllowlistRule{
 			{Type: "range", Start: "198.51.100.40", End: "198.51.100.60", Family: "ipv4"},
 		},
 	}
 
 	otherApiKey := client.ApiKey{
-		Id:           "id1",
-		Name:         "name1",
-		ApiKeyId:     "keyid1",
-		ApiKeySecret: "secret1",
+		Id:             "id1",
+		Name:           "name1",
+		ApiKeyId:       "keyid1",
+		ApiKeySecret:   "secret1",
+		OrganizationId: "org",
 	}
 
 	apiKeyFieldsByName := map[string]any{"name": apiKey.Name}
@@ -72,7 +75,10 @@ func TestApiKeyDataSource(t *testing.T) {
 	t.Run("By ID", func(t *testing.T) {
 		runUnitTest(t,
 			getValidTestCase(apiKeyFieldsById),
-			mockListApiKeysCall([]client.ApiKey{apiKey, otherApiKey}),
+			func(mock *client.MockApiClientInterface) {
+				mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+				mock.EXPECT().ApiKey(apiKey.Id).MinTimes(1).Return(&apiKey, nil)
+			},
 		)
 	})
 
@@ -106,8 +112,21 @@ func TestApiKeyDataSource(t *testing.T) {
 
 	t.Run("Throw error when by id and no api key found with that id", func(t *testing.T) {
 		runUnitTest(t,
-			getErrorTestCase(apiKeyFieldsById, "not found"),
-			mockListApiKeysCall([]client.ApiKey{otherApiKey}),
+			getErrorTestCase(apiKeyFieldsById, "could not read api key: not found"),
+			func(mock *client.MockApiClientInterface) {
+				mock.EXPECT().OrganizationId().AnyTimes().Return("org", nil)
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(nil, http.NewMockFailedResponseError(404))
+			},
+		)
+	})
+
+	t.Run("Throw error when by id and the api key is in another organization", func(t *testing.T) {
+		runUnitTest(t,
+			getErrorTestCase(apiKeyFieldsById, "could not read api key: not found"),
+			func(mock *client.MockApiClientInterface) {
+				mock.EXPECT().OrganizationId().AnyTimes().Return("other-org", nil)
+				mock.EXPECT().ApiKey(apiKey.Id).Times(1).Return(&apiKey, nil)
+			},
 		)
 	})
 }
