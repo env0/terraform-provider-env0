@@ -268,12 +268,14 @@ func getTemplateSchema(prefix string) map[string]*schema.Schema {
 		},
 	}
 
+	// Top-level only: the single-use template behind env0_environment's without_template_settings has no tags.
 	if prefix == "" {
 		templateSchema["name"] = &schema.Schema{
 			Type:        schema.TypeString,
 			Description: "name to give the template",
 			Required:    true,
 		}
+		templateSchema["tags"] = tagsSchema("template")
 	}
 
 	return templateSchema
@@ -298,6 +300,10 @@ func resourceTemplateCreate(ctx context.Context, d *schema.ResourceData, meta an
 	request, problem := templateCreatePayloadFromParameters("", d)
 	if problem != nil {
 		return problem
+	}
+
+	if tags := getTagsFromSchema(d); len(tags) > 0 {
+		request.Tags = &tags
 	}
 
 	template, err := apiClient.TemplateCreate(request)
@@ -329,6 +335,8 @@ func resourceTemplateRead(ctx context.Context, d *schema.ResourceData, meta any)
 		return diag.Errorf("%v", err)
 	}
 
+	d.Set("tags", tagsToSchema(template.Tags))
+
 	return nil
 }
 
@@ -338,6 +346,12 @@ func resourceTemplateUpdate(ctx context.Context, d *schema.ResourceData, meta an
 	request, problem := templateCreatePayloadFromParameters("", d)
 	if problem != nil {
 		return problem
+	}
+
+	// The update replaces the whole set, and an empty map clears it. Leaving tags out keeps them as they are.
+	if d.HasChange("tags") {
+		tags := getTagsFromSchema(d)
+		request.Tags = &tags
 	}
 
 	_, err := apiClient.TemplateUpdate(d.Id(), request)

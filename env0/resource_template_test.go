@@ -1937,3 +1937,128 @@ func TestUnitTemplateResource(t *testing.T) {
 		})
 	})
 }
+
+func TestUnitTemplateResourceTags(t *testing.T) {
+	const resourceType = "env0_template"
+
+	const resourceName = "test"
+
+	accessor := resourceAccessor(resourceType, resourceName)
+
+	template := client.Template{
+		Id:              "9b2f1c4e-6d3a-4f8b-a1e7-2c5d8f0b3a91",
+		Name:            "template0",
+		Repository:      "env0/repo",
+		Type:            client.OPENTOFU,
+		OpentofuVersion: "1.6.0",
+	}
+
+	templateResource := func(description string, tags string) string {
+		config := fmt.Sprintf(`
+			resource "%s" "%s" {
+				name = "%s"
+				repository = "%s"
+				type = "%s"
+				opentofu_version = "%s"
+				description = "%s"`,
+			resourceType, resourceName, template.Name, template.Repository, template.Type, template.OpentofuVersion, description)
+
+		if tags != "" {
+			config += "\n\t\t\t\ttags = " + tags
+		}
+
+		return config + "\n\t\t\t}"
+	}
+
+	payload := func(description string, tags *client.Tags) client.TemplateCreatePayload {
+		return client.TemplateCreatePayload{
+			Name:            template.Name,
+			Repository:      template.Repository,
+			Type:            template.Type,
+			OpentofuVersion: template.OpentofuVersion,
+			Description:     description,
+			Tags:            tags,
+		}
+	}
+
+	backend := func(description string, tags client.Tags) client.Template {
+		res := template
+		res.Description = description
+		res.Tags = tags
+
+		return res
+	}
+
+	createdTags := client.Tags{"team": {"eng", "payments"}, "owner": {"alice"}}
+	updatedTags := client.Tags{"team": {"eng"}, "cost-center": {"123"}}
+
+	testCase := resource.TestCase{
+		Steps: []resource.TestStep{
+			{
+				Config: templateResource("first", `{ team = "eng,payments", owner = "alice" }`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(accessor, "tags.team", "eng,payments"),
+					resource.TestCheckResourceAttr(accessor, "tags.owner", "alice"),
+				),
+			},
+			{
+				ResourceName:      accessor,
+				ImportState:       true,
+				ImportStateId:     template.Id,
+				ImportStateVerify: true,
+			},
+			{
+				// Changed tags: the update sends the whole new set, so 'owner' is dropped without a null.
+				Config: templateResource("first", `{ team = "eng", "cost-center" = "123" }`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(accessor, "tags.team", "eng"),
+					resource.TestCheckResourceAttr(accessor, "tags.cost-center", "123"),
+					resource.TestCheckNoResourceAttr(accessor, "tags.owner"),
+				),
+			},
+			{
+				// Unchanged tags: the update leaves them out, so the API keeps them.
+				Config: templateResource("second", `{ team = "eng", "cost-center" = "123" }`),
+				Check:  resource.TestCheckResourceAttr(accessor, "tags.team", "eng"),
+			},
+			{
+				// Removed attribute: the update sends an empty set, which clears the tags.
+				Config: templateResource("second", ""),
+				Check:  resource.TestCheckNoResourceAttr(accessor, "tags.team"),
+			},
+		},
+	}
+
+	runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+		var current client.Template
+
+		mock.EXPECT().TemplateCreate(payload("first", &createdTags)).Times(1).DoAndReturn(func(client.TemplateCreatePayload) (client.Template, error) {
+			current = backend("first", createdTags)
+
+			return current, nil
+		})
+
+		gomock.InOrder(
+			mock.EXPECT().TemplateUpdate(template.Id, payload("first", &updatedTags)).Times(1).DoAndReturn(func(string, client.TemplateCreatePayload) (client.Template, error) {
+				current = backend("first", updatedTags)
+
+				return current, nil
+			}),
+			mock.EXPECT().TemplateUpdate(template.Id, payload("second", nil)).Times(1).DoAndReturn(func(string, client.TemplateCreatePayload) (client.Template, error) {
+				current = backend("second", updatedTags)
+
+				return current, nil
+			}),
+			mock.EXPECT().TemplateUpdate(template.Id, payload("second", &client.Tags{})).Times(1).DoAndReturn(func(string, client.TemplateCreatePayload) (client.Template, error) {
+				current = backend("second", nil)
+
+				return current, nil
+			}),
+		)
+
+		mock.EXPECT().Template(template.Id).AnyTimes().DoAndReturn(func(string) (client.Template, error) {
+			return current, nil
+		})
+		mock.EXPECT().TemplateDelete(template.Id).Times(1).Return(nil)
+	})
+}

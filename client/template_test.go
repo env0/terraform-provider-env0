@@ -37,6 +37,20 @@ var _ = Describe("Templates Client", func() {
 			Entry("Has value", 123, BeEquivalentTo(123)),
 			Entry("No value", nil, BeNil()),
 		)
+
+		DescribeTable("Tags",
+			func(tags *Tags, expectedJson string) {
+				jsonPayload, _ := json.Marshal(TemplateCreatePayload{Tags: tags})
+
+				var parsedPayload map[string]json.RawMessage
+
+				_ = json.Unmarshal(jsonPayload, &parsedPayload)
+				Expect(string(parsedPayload["tags"])).To(Equal(expectedJson))
+			},
+			Entry("Nil leaves the field out", nil, ""),
+			Entry("Empty clears the tags", &Tags{}, "{}"),
+			Entry("Has values", &Tags{"team": {"eng", "payments"}}, `{"team":["eng","payments"]}`),
+		)
 	})
 
 	Describe("Template", func() {
@@ -266,6 +280,36 @@ var _ = Describe("Templates Client", func() {
 		})
 
 		It("Should return template", func() {
+			Expect(returnedTemplates).To(Equal(mockTemplates))
+		})
+	})
+
+	Describe("TemplatesByTags", func() {
+		var returnedTemplates []Template
+
+		mockTemplates := []Template{mockTemplate}
+
+		BeforeEach(func() {
+			mockOrganizationIdCall()
+
+			expectedPayload := map[string]string{"organizationId": organizationId, "tags": "owner,team=eng"}
+			httpCall = mockHttpClient.EXPECT().
+				Get("/blueprints", expectedPayload, gomock.Any()).
+				Do(func(path string, request any, response *[]Template) {
+					*response = mockTemplates
+				})
+			returnedTemplates, _ = apiClient.TemplatesByTags([]string{"owner", "team=eng"})
+		})
+
+		It("Should get organization id", func() {
+			organizationIdCall.Times(1)
+		})
+
+		It("Should send GET request with the tag filters joined by a comma", func() {
+			httpCall.Times(1)
+		})
+
+		It("Should return templates", func() {
 			Expect(returnedTemplates).To(Equal(mockTemplates))
 		})
 	})

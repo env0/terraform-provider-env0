@@ -210,6 +210,29 @@ func TestValidateTags(t *testing.T) {
 	}
 }
 
+func TestValidateTagFilter(t *testing.T) {
+	tests := []struct {
+		name        string
+		filter      string
+		expectError bool
+	}{
+		{name: "key", filter: "owner", expectError: false},
+		{name: "key and value", filter: "team=eng", expectError: false},
+		{name: "value holding an equals sign is the API's to reject", filter: "team=a=b", expectError: false},
+		{name: "empty", filter: "", expectError: true},
+		{name: "comma", filter: "owner,team=eng", expectError: true},
+		{name: "no key", filter: "=eng", expectError: true},
+		{name: "no value after the equals sign", filter: "team=", expectError: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			diags := ValidateTagFilter(tt.filter, cty.Path{})
+			assert.Equal(t, tt.expectError, diags.HasError())
+		})
+	}
+}
+
 func TestValidateRetries(t *testing.T) {
 	tests := []struct {
 		name        string

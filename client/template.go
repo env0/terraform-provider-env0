@@ -71,6 +71,7 @@ type Template struct {
 	TerragruntTfBinary   string           `json:"terragruntTfBinary"   tfschema:",omitempty"`
 	TokenName            string           `json:"tokenName"            tfschema:",omitempty"`
 	AnsibleVersion       string           `json:"ansibleVersion"       tfschema:",omitempty"`
+	Tags                 Tags             `json:"tags"                 tfschema:"-"`
 }
 
 type TemplateCreatePayload struct {
@@ -102,6 +103,8 @@ type TemplateCreatePayload struct {
 	HelmChartName        string           `json:"helmChartName,omitempty"`
 	TerragruntTfBinary   string           `json:"terragruntTfBinary,omitempty"`
 	AnsibleVersion       string           `json:"ansibleVersion,omitempty"`
+	// Nil leaves the template's tags as they are. A pointer to an empty map clears them.
+	Tags *Tags `json:"tags,omitempty" tfschema:"-"`
 }
 
 type TemplateAssignmentToProjectPayload struct {
@@ -351,6 +354,23 @@ func (client *ApiClient) TemplatesByName(name string) ([]Template, error) {
 	var result []Template
 
 	err = client.http.Get("/blueprints", map[string]string{"organizationId": organizationId, "name": name}, &result)
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+// TemplatesByTags returns the organization's templates that match at least one filter: a bare key, or "key=value".
+func (client *ApiClient) TemplatesByTags(filters []string) ([]Template, error) {
+	organizationId, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	var result []Template
+
+	err = client.http.Get("/blueprints", map[string]string{"organizationId": organizationId, "tags": strings.Join(filters, ",")}, &result)
 	if err != nil {
 		return nil, err
 	}

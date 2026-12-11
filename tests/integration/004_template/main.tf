@@ -29,6 +29,16 @@ resource "env0_template" "github_template" {
   retry_on_deploy_only_when_matches_regex = "abc"
   retries_on_destroy                      = 1
   terraform_version                       = "0.15.1"
+  tags                                    = var.second_run ? tomap({ team = "eng", "cost-center" = "123" }) : tomap({ team = "eng,payments", owner = "alice" })
+}
+
+data "env0_template" "github_template_by_id" {
+  id = env0_template.github_template.id
+}
+
+data "env0_templates" "tagged" {
+  tags       = ["cost-center=123"]
+  depends_on = [env0_template.github_template]
 }
 
 data "env0_github_installation_id" "github_installation_id" {
@@ -163,4 +173,16 @@ output "tg_tg_version" {
 
 output "data_github_template_type" {
   value = data.env0_template.github_template.type
+}
+
+output "github_template_tags_team" {
+  value = env0_template.github_template.tags.team
+}
+
+output "data_github_template_tags_cost_center" {
+  value = lookup(data.env0_template.github_template_by_id.tags, "cost-center", "")
+}
+
+output "tagged_templates_include_github_template" {
+  value = tostring(contains(data.env0_templates.tagged.names, env0_template.github_template.name))
 }

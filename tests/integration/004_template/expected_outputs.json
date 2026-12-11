@@ -7,5 +7,8 @@
     "tg_tg_version": "0.35.0",
     "data_github_template_type": "terraform",
     "github_variables_name": "email",
-    "github_variables_value": "default@domain.com"
+    "github_variables_value": "default@domain.com",
+    "github_template_tags_team": "eng",
+    "data_github_template_tags_cost_center": "123",
+    "tagged_templates_include_github_template": "true"
 }

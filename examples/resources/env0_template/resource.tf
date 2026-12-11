@@ -12,6 +12,10 @@ resource "env0_template" "example" {
   repository  = "https://github.com/env0/templates"
   path        = "aws/hello-world"
   ssh_keys    = [data.env0_ssh_key.my_key]
+  tags = {
+    team  = "eng,payments"
+    owner = "alice"
+  }
 }
 
 resource "env0_template" "example_github_installation_id" {

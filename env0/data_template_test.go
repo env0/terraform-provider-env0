@@ -45,6 +45,7 @@ func TestUnitTemplateData(t *testing.T) {
 		IsBitbucketServer: true,
 		IsAzureDevOps:     true,
 		TokenName:         "tokenname",
+		Tags:              client.Tags{"team": {"eng", "payments"}, "owner": {"alice"}},
 	}
 
 	getValidTestCase := func(input map[string]any) resource.TestCase {
@@ -73,6 +74,8 @@ func TestUnitTemplateData(t *testing.T) {
 						resource.TestCheckResourceAttr(resourceFullName, "is_bitbucket_server", "true"),
 						resource.TestCheckResourceAttr(resourceFullName, "is_azure_devops", "true"),
 						resource.TestCheckResourceAttr(resourceFullName, "token_name", template.TokenName),
+						resource.TestCheckResourceAttr(resourceFullName, "tags.team", "eng,payments"),
+						resource.TestCheckResourceAttr(resourceFullName, "tags.owner", "alice"),
 					),
 				},
 			},

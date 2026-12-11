@@ -5423,14 +5423,14 @@ func TestUnitEnvironmentTags(t *testing.T) {
 		LatestDeploymentLog: client.DeploymentLog{
 			BlueprintId: "template-id",
 		},
-		Tags: client.EnvironmentTags{
+		Tags: client.Tags{
 			"team":  {"eng", "payments"},
 			"owner": {"alice"},
 		},
 	}
 
 	updatedEnvironment := environment
-	updatedEnvironment.Tags = client.EnvironmentTags{
+	updatedEnvironment.Tags = client.Tags{
 		"team":        {"eng"},
 		"cost-center": {"123"},
 	}
@@ -5486,7 +5486,7 @@ func TestUnitEnvironmentTags(t *testing.T) {
 		}).Times(1).Return(environment, nil)
 
 		// 'owner' was dropped from the configuration, so the merge-patch removes it with a null.
-		mock.EXPECT().EnvironmentUpdateTags(environment.Id, client.EnvironmentTags{
+		mock.EXPECT().EnvironmentUpdateTags(environment.Id, client.Tags{
 			"team":        {"eng"},
 			"cost-center": {"123"},
 			"owner":       nil,
