@@ -60,6 +60,43 @@ func TestTemplatesDataSource(t *testing.T) {
 		)
 	})
 
+	t.Run("Tag filters", func(t *testing.T) {
+		runUnitTest(t,
+			resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config: dataSourceConfigCreate(resourceType, resourceName, map[string]any{
+							"tags": []string{"owner", "team=eng"},
+						}),
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(accessor, "names.0", template1.Name),
+							resource.TestCheckNoResourceAttr(accessor, "names.1"),
+						),
+					},
+				},
+			},
+			func(mock *client.MockApiClientInterface) {
+				mock.EXPECT().TemplatesByTags([]string{"owner", "team=eng"}).AnyTimes().Return([]client.Template{template1, template3}, nil)
+			},
+		)
+	})
+
+	t.Run("Invalid tag filter", func(t *testing.T) {
+		runUnitTest(t,
+			resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config: dataSourceConfigCreate(resourceType, resourceName, map[string]any{
+							"tags": []string{"team=eng,payments"},
+						}),
+						ExpectError: regexp.MustCompile("list each filter separately"),
+					},
+				},
+			},
+			func(mock *client.MockApiClientInterface) {},
+		)
+	})
+
 	t.Run("API Call Error", func(t *testing.T) {
 		runUnitTest(t,
 			resource.TestCase{

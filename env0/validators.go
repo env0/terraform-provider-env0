@@ -210,6 +210,28 @@ func ValidateTags(i any, path cty.Path) diag.Diagnostics {
 	return diags
 }
 
+// A tag filter is a key, or a key and a value joined with "=". Filters travel to the API joined with a comma, so a
+// comma inside one would silently split it in two.
+func ValidateTagFilter(i any, path cty.Path) diag.Diagnostics {
+	filter := i.(string)
+
+	if strings.Contains(filter, ",") {
+		return diag.Errorf("tag filter %q has a comma - list each filter separately (for example: [\"owner\", \"team=eng\"])", filter)
+	}
+
+	key, value, hasValue := strings.Cut(filter, "=")
+	if key == "" || (hasValue && value == "") {
+		return diag.Errorf("tag filter %q is invalid - a filter is a tag key (for example: \"owner\"), or a key and a value joined with '=' (for example: \"team=eng\")", filter)
+	}
+
+	// The API matches a padded key or value verbatim, so the filter would silently match nothing - as in ValidateTags.
+	if key != strings.TrimSpace(key) || value != strings.TrimSpace(value) {
+		return diag.Errorf("tag filter %q has a leading or trailing space around the key or the value - a space inside a key or a value is legal, but padding is not (for example: \"team=eng\", not \"team = eng\")", filter)
+	}
+
+	return nil
+}
+
 func ValidateUrl(i any, path cty.Path) diag.Diagnostics {
 	v := i.(string)
 

@@ -1205,7 +1205,7 @@ func (mr *MockApiClientInterfaceMockRecorder) EnvironmentUpdateTTL(arg0, arg1 an
 }
 
 // EnvironmentUpdateTags mocks base method.
-func (m *MockApiClientInterface) EnvironmentUpdateTags(arg0 string, arg1 EnvironmentTags) (Environment, error) {
+func (m *MockApiClientInterface) EnvironmentUpdateTags(arg0 string, arg1 Tags) (Environment, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "EnvironmentUpdateTags", arg0, arg1)
 	ret0, _ := ret[0].(Environment)
@@ -2470,6 +2470,21 @@ func (m *MockApiClientInterface) TemplatesByName(name string) ([]Template, error
 func (mr *MockApiClientInterfaceMockRecorder) TemplatesByName(name any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TemplatesByName", reflect.TypeOf((*MockApiClientInterface)(nil).TemplatesByName), name)
+}
+
+// TemplatesByTags mocks base method.
+func (m *MockApiClientInterface) TemplatesByTags(filters []string) ([]Template, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TemplatesByTags", filters)
+	ret0, _ := ret[0].([]Template)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TemplatesByTags indicates an expected call of TemplatesByTags.
+func (mr *MockApiClientInterfaceMockRecorder) TemplatesByTags(filters any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TemplatesByTags", reflect.TypeOf((*MockApiClientInterface)(nil).TemplatesByTags), filters)
 }
 
 // UnassignConfigurationSets mocks base method.

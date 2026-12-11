@@ -30,7 +30,7 @@ func TestEnvironmentDataSource(t *testing.T) {
 		PullRequestPlanDeployments:  &boolean,
 		AutoDeployOnPathChangesOnly: &boolean,
 		ContinuousDeployment:        &boolean,
-		Tags: client.EnvironmentTags{
+		Tags: client.Tags{
 			"team":  {"eng", "payments"},
 			"owner": {"alice"},
 		},

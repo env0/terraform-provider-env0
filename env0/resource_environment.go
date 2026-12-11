@@ -257,15 +257,7 @@ func resourceEnvironment() *schema.Resource {
 				Description: "id of the last deployment",
 				Computed:    true,
 			},
-			"tags": {
-				Type:        schema.TypeMap,
-				Description: "the environment's tags. Keys and values may contain letters, digits, spaces and the characters _ . : / + - @ (up to 50 key-value pairs).\nA key may hold several values - join them with a comma and no space (for example: \"eng,payments\").",
-				Optional:    true,
-				Elem: &schema.Schema{
-					Type: schema.TypeString,
-				},
-				ValidateDiagFunc: ValidateTags,
-			},
+			"tags": tagsSchema("environment"),
 			"output": {
 				Type:        schema.TypeString,
 				Description: "the deployment log output. Returns a json string. It can be either a map of key-value, or an array of (in case of Terragrunt run-all) of moduleName and a map of key-value. Note: if the deployment is still in progress returns 'null'",
@@ -664,26 +656,6 @@ func setEnvironmentOutput(d *schema.ResourceData, environment client.Environment
 	} else {
 		d.Set("output", string(environment.LatestDeploymentLog.Output))
 	}
-}
-
-func tagsToSchema(tags client.EnvironmentTags) map[string]any {
-	res := map[string]any{}
-
-	for key, values := range tags {
-		res[key] = strings.Join(values, ",")
-	}
-
-	return res
-}
-
-func getTagsFromSchema(d *schema.ResourceData) client.EnvironmentTags {
-	tags := client.EnvironmentTags{}
-
-	for key, value := range d.Get("tags").(map[string]any) {
-		tags[key] = strings.Split(value.(string), ",")
-	}
-
-	return tags
 }
 
 func createVariable(configurationVariable *client.ConfigurationVariable) any {

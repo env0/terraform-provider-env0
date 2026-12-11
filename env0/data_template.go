@@ -155,6 +155,7 @@ func dataTemplate() *schema.Resource {
 				Description: "the token name used for integration with GitLab",
 				Computed:    true,
 			},
+			"tags": computedTagsSchema("template"),
 		},
 	}
 }
@@ -178,6 +179,8 @@ func dataTemplateRead(ctx context.Context, d *schema.ResourceData, meta any) dia
 
 	templateReadRetryOnHelper("", d, "deploy", template.Retry.OnDeploy)
 	templateReadRetryOnHelper("", d, "destroy", template.Retry.OnDestroy)
+
+	d.Set("tags", tagsToSchema(template.Tags))
 
 	return nil
 }

@@ -494,7 +494,7 @@ var _ = Describe("Environment Client", func() {
 			)
 
 			BeforeEach(func() {
-				updateTagsRequest := EnvironmentTags{
+				updateTagsRequest := Tags{
 					"team":      {"eng", "payments"},
 					"stale-key": nil,
 				}
