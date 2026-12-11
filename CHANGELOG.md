@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.0](https://github.com/env0/terraform-provider-env0/compare/v1.42.1...v1.43.0) (2026-12-11)
+
+
+### Features
+
+* Add tags to env0_template (APO-1983) ([#1205](https://github.com/env0/terraform-provider-env0/issues/1205)) ([dff05b5](https://github.com/env0/terraform-provider-env0/commit/dff05b5070083cc1de21cb478fd38fcba796e17d))
+
 ## [1.42.1](https://github.com/env0/terraform-provider-env0/compare/v1.42.0...v1.42.1) (2026-12-09)
 
 
