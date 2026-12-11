@@ -223,6 +223,10 @@ func TestValidateTagFilter(t *testing.T) {
 		{name: "comma", filter: "owner,team=eng", expectError: true},
 		{name: "no key", filter: "=eng", expectError: true},
 		{name: "no value after the equals sign", filter: "team=", expectError: true},
+		{name: "space inside a key or a value is legal", filter: "cost center=platform eng", expectError: false},
+		{name: "spaces around the equals sign", filter: "team = eng", expectError: true},
+		{name: "padded bare key", filter: " owner", expectError: true},
+		{name: "trailing space on a value", filter: "team=eng ", expectError: true},
 	}
 
 	for _, tt := range tests {

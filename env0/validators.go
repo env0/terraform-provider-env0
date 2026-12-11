@@ -224,6 +224,11 @@ func ValidateTagFilter(i any, path cty.Path) diag.Diagnostics {
 		return diag.Errorf("tag filter %q is invalid - a filter is a tag key (for example: \"owner\"), or a key and a value joined with '=' (for example: \"team=eng\")", filter)
 	}
 
+	// The API matches a padded key or value verbatim, so the filter would silently match nothing - as in ValidateTags.
+	if key != strings.TrimSpace(key) || value != strings.TrimSpace(value) {
+		return diag.Errorf("tag filter %q has a leading or trailing space around the key or the value - a space inside a key or a value is legal, but padding is not (for example: \"team=eng\", not \"team = eng\")", filter)
+	}
+
 	return nil
 }
 

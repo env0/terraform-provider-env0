@@ -12,7 +12,7 @@ import (
 func tagsSchema(owner string) *schema.Schema {
 	return &schema.Schema{
 		Type:        schema.TypeMap,
-		Description: fmt.Sprintf("the %s's tags. Keys and values may contain letters, digits, spaces and the characters _ . : / + - @ (up to 50 key-value pairs).\nA key may hold several values - join them with a comma and no space (for example: \"eng,payments\").", owner),
+		Description: fmt.Sprintf("the %s's tags. Keys and values may contain letters, digits, spaces and the characters _ . : / + - @ (up to 50 key-value pairs).\nA key may hold several values - join them with a comma and no space (for example: \"eng,payments\").\nTerraform manages the whole set: a tag added outside Terraform (for example in the env0 UI) shows as drift, and the next apply removes it.", owner),
 		Optional:    true,
 		Elem: &schema.Schema{
 			Type: schema.TypeString,

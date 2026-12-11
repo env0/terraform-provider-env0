@@ -92,6 +92,7 @@ resource "env0_template_project_assignment" "assignment" {
 - `ssh_keys` (List of Map of String) an array of references to 'data_ssh_key' to use when accessing git over ssh
 - `tags` (Map of String) the template's tags. Keys and values may contain letters, digits, spaces and the characters _ . : / + - @ (up to 50 key-value pairs).
 A key may hold several values - join them with a comma and no space (for example: "eng,payments").
+Terraform manages the whole set: a tag added outside Terraform (for example in the env0 UI) shows as drift, and the next apply removes it.
 - `terraform_version` (String) the Terraform version to use (example: 0.15.1). Setting to `RESOLVE_FROM_TERRAFORM_CODE` uses the lowest version that `terraform.required_version` allows. Setting to `LATEST_ALLOWED_FROM_CODE` uses the newest version it allows. Setting to `latest`, the version used will be the most recent one available for Terraform.
 - `terragrunt_tf_binary` (String) the binary to use if the template type is 'terragrunt'. Valid values 'opentofu' and 'terraform'. Defaults to 'opentofu'
 - `terragrunt_version` (String) the Terragrunt version to use (example: 0.36.5)
