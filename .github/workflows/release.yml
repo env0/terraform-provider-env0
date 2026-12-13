@@ -37,3 +37,29 @@ jobs:
         env:
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Own job, so the third-party binary never shares a runner with the GPG signing key.
+  # Completes a release in the Linear "envzero Terraform Provider" pipeline with the tickets
+  # whose commits this tag carries (previous tag..this tag). Each team's release rule then
+  # moves them to Done. Never fails the release.
+  linear-release:
+    needs: goreleaser
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Find the previous tag
+        id: previous_tag
+        run: echo "tag=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^")" >> "$GITHUB_OUTPUT"
+      - name: Record the release in Linear
+        continue-on-error: true
+        uses: linear/linear-release-action@dd4fc407f860b9460d2cf0b3fb1edd8985cf443f # v0.18.2
+        with:
+          access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
+          version: ${{ github.ref_name }}
+          base_ref: ${{ steps.previous_tag.outputs.tag }}
