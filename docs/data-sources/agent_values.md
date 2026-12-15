@@ -27,9 +27,9 @@ output "values" {
 
 ### Required
 
-- `agent_key` (String) the agent key
+- `agent_key` (String) the runner key
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `values` (String) Self hosted agent helm values. The values can be passed to a helm release resource (https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release)
+- `values` (String) Self-hosted runner helm values. The values can be passed to a helm release resource (https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release)

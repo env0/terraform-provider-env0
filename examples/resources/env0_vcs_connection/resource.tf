@@ -1,4 +1,4 @@
-# Create a GitHub Enterprise VCS connection with default agent
+# Create a GitHub Enterprise VCS connection with default runner
 resource "env0_vcs_connection" "github_enterprise" {
   name          = "github-enterprise"
   type          = "GitHubEnterprise"
@@ -6,7 +6,7 @@ resource "env0_vcs_connection" "github_enterprise" {
   vcs_agent_key = "ENV0_DEFAULT"
 }
 
-# Create a GitLab Enterprise VCS connection with custom agent
+# Create a GitLab Enterprise VCS connection with custom runner
 resource "env0_vcs_connection" "gitlab_enterprise" {
   name          = "gitlab-enterprise"
   type          = "GitLabEnterprise"

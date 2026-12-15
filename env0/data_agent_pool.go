@@ -15,26 +15,26 @@ func dataAgentPool() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"name": {
 				Type:         schema.TypeString,
-				Description:  "the name of the agent pool",
+				Description:  "the name of the runner pool",
 				Optional:     true,
 				ExactlyOneOf: []string{"name", "id"},
 				Computed:     true,
 			},
 			"id": {
 				Type:         schema.TypeString,
-				Description:  "the id of the agent pool",
+				Description:  "the id of the runner pool",
 				Optional:     true,
 				ExactlyOneOf: []string{"name", "id"},
 				Computed:     true,
 			},
 			"description": {
 				Type:        schema.TypeString,
-				Description: "the agent pool description",
+				Description: "the runner pool description",
 				Computed:    true,
 			},
 			"agent_key": {
 				Type:        schema.TypeString,
-				Description: "the agent key identifier. Deprecated: use id instead",
+				Description: "the runner key identifier. Deprecated: use id instead",
 				Computed:    true,
 				Deprecated:  "use id instead",
 			},
@@ -65,7 +65,7 @@ func dataAgentPool() *schema.Resource {
 			"ip_allowlist": {
 				Type:        schema.TypeSet,
 				Computed:    true,
-				Description: "the IP addresses, CIDR subnets and ranges this agent may be used from. Empty when the agent has no restriction of its own; the organization's allowlist still applies",
+				Description: "the IP addresses, CIDR subnets and ranges this runner may be used from. Empty when the runner has no restriction of its own; the organization's allowlist still applies",
 				Elem:        &schema.Schema{Type: schema.TypeString},
 			},
 		},

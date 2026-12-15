@@ -11,17 +11,17 @@ import (
 func dataAgentValues() *schema.Resource {
 	return &schema.Resource{
 		ReadContext:        dataAgentValuesRead,
-		DeprecationMessage: "Not supported for agent pools created through UI, API or provider. Use `env0_agent_pool` and `env0_agent_secret` resource instead.",
+		DeprecationMessage: "Not supported for runner pools created through UI, API or provider. Use `env0_agent_pool` and `env0_agent_secret` resource instead.",
 
 		Schema: map[string]*schema.Schema{
 			"agent_key": {
 				Type:        schema.TypeString,
-				Description: "the agent key",
+				Description: "the runner key",
 				Required:    true,
 			},
 			"values": {
 				Type:        schema.TypeString,
-				Description: "Self hosted agent helm values. The values can be passed to a helm release resource (https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release)",
+				Description: "Self-hosted runner helm values. The values can be passed to a helm release resource (https://registry.terraform.io/providers/hashicorp/helm/latest/docs/resources/release)",
 				Computed:    true,
 			},
 		},

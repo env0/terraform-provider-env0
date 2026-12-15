@@ -23,17 +23,17 @@ func resourceAgentPool() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"name": {
 				Type:        schema.TypeString,
-				Description: "the agent pool name",
+				Description: "the runner pool name",
 				Required:    true,
 			},
 			"description": {
 				Type:        schema.TypeString,
-				Description: "the agent pool description",
+				Description: "the runner pool description",
 				Optional:    true,
 			},
 			"agent_key": {
 				Type:        schema.TypeString,
-				Description: "the agent key identifier. Deprecated: use id instead",
+				Description: "the runner key identifier. Deprecated: use id instead",
 				Computed:    true,
 				Deprecated:  "use id instead",
 			},
@@ -66,7 +66,7 @@ func resourceAgentPool() *schema.Resource {
 				Type:        schema.TypeSet,
 				Optional:    true,
 				MaxItems:    50,
-				Description: "the IP addresses this agent may be used from: an address ('198.51.100.7'), a CIDR subnet ('198.51.100.0/28') or a range ('198.51.100.40-198.51.100.60'), IPv4 or IPv6. Applies on top of the organization's IP allowlist, so an empty or omitted list only removes the per-agent restriction. A change can take up to an hour to apply. Terraform owns the list: one set in the env0 UI shows as drift and the next apply clears it",
+				Description: "the IP addresses this runner may be used from: an address ('198.51.100.7'), a CIDR subnet ('198.51.100.0/28') or a range ('198.51.100.40-198.51.100.60'), IPv4 or IPv6. Applies on top of the organization's IP allowlist, so an empty or omitted list only removes the per-runner restriction. A change can take up to an hour to apply. Terraform owns the list: one set in the env0 UI shows as drift and the next apply clears it",
 				Elem: &schema.Schema{
 					Type:             schema.TypeString,
 					ValidateDiagFunc: validateIpAllowlistEntry,

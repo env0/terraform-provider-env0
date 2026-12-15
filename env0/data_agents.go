@@ -17,13 +17,13 @@ func dataAgents() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"agents": {
 				Type:        schema.TypeList,
-				Description: "list of organization agents",
+				Description: "list of organization runners",
 				Computed:    true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"agent_key": {
 							Type:        schema.TypeString,
-							Description: "agent key identifier",
+							Description: "runner key identifier",
 							Required:    true,
 						},
 					},

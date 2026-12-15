@@ -30,7 +30,7 @@ resource "env0_agent_project_assignment" "gent_project_assignment" {
 
 ### Read-Only
 
-- `agents` (List of Object) list of organization agents (see [below for nested schema](#nestedatt--agents))
+- `agents` (List of Object) list of organization runners (see [below for nested schema](#nestedatt--agents))
 - `id` (String) The ID of this resource.
 
 <a id="nestedatt--agents"></a>

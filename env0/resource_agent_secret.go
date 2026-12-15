@@ -22,7 +22,7 @@ func resourceAgentSecret() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"agent_id": {
 				Type:        schema.TypeString,
-				Description: "the agent pool id this secret belongs to",
+				Description: "the runner pool id this secret belongs to",
 				Required:    true,
 				ForceNew:    true,
 			},

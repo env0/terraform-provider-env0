@@ -5,7 +5,7 @@ data "aws_region" "this" {}
 data "env0_organization" "this" {}
 
 resource "env0_agent_pool" "agent_with_logs_config" {
-  name = "agent with logs config"
+  name = "runner with logs config"
   logs {
     account_id  = data.aws_caller_identity.this.account_id
     region      = data.aws_region.this.region
