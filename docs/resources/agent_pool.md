@@ -13,15 +13,15 @@ description: |-
 ## Example Usage
 
 ```terraform
-# Create agent pool and install agent using helm chart
+# Create runner pool and install runner using helm chart
 
 variable "agent_custom_configuration" {
   type        = map(any)
-  description = "See https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-agent/custom-optional-configuration"
+  description = "See https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-runner/custom-optional-configuration"
 }
 
 resource "env0_agent_pool" "default" {
-  name = "default self-hosted agent"
+  name = "default self-hosted runner"
 }
 
 resource "env0_agent_secret" "first" {
@@ -50,11 +50,11 @@ resource "helm_release" "this" {
 ```
 
 ```terraform
-# Restricting the IP addresses an agent may be used from
+# Restricting the IP addresses a runner may be used from
 # Applies on top of the organization's IP allowlist. Terraform owns the list, so one set in the env0 UI is cleared on the next apply.
 
 resource "env0_agent_pool" "ip_restricted_agent" {
-  name = "ip restricted agent"
+  name = "ip restricted runner"
   ip_allowlist = [
     "198.51.100.7",
     "198.51.100.0/28",
@@ -72,7 +72,7 @@ data "aws_region" "this" {}
 data "env0_organization" "this" {}
 
 resource "env0_agent_pool" "agent_with_logs_config" {
-  name = "agent with logs config"
+  name = "runner with logs config"
   logs {
     account_id  = data.aws_caller_identity.this.account_id
     region      = data.aws_region.this.region
@@ -93,17 +93,17 @@ module "agent_logs" {
 
 ### Required
 
-- `name` (String) the agent pool name
+- `name` (String) the runner pool name
 
 ### Optional
 
-- `description` (String) the agent pool description
-- `ip_allowlist` (Set of String) the IP addresses this agent may be used from: an address ('198.51.100.7'), a CIDR subnet ('198.51.100.0/28') or a range ('198.51.100.40-198.51.100.60'), IPv4 or IPv6. Applies on top of the organization's IP allowlist, so an empty or omitted list only removes the per-agent restriction. A change can take up to an hour to apply. Terraform owns the list: one set in the env0 UI shows as drift and the next apply clears it
+- `description` (String) the runner pool description
+- `ip_allowlist` (Set of String) the IP addresses this runner may be used from: an address ('198.51.100.7'), a CIDR subnet ('198.51.100.0/28') or a range ('198.51.100.40-198.51.100.60'), IPv4 or IPv6. Applies on top of the organization's IP allowlist, so an empty or omitted list only removes the per-runner restriction. A change can take up to an hour to apply. Terraform owns the list: one set in the env0 UI shows as drift and the next apply clears it
 - `logs` (Block List, Max: 1) self-hosted logs configuration (dynamo self-hosted) (see [below for nested schema](#nestedblock--logs))
 
 ### Read-Only
 
-- `agent_key` (String, Deprecated) the agent key identifier. Deprecated: use id instead
+- `agent_key` (String, Deprecated) the runner key identifier. Deprecated: use id instead
 - `id` (String) The ID of this resource.
 
 <a id="nestedblock--logs"></a>

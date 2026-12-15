@@ -52,12 +52,12 @@ func resourceAgentProjectAssignment() *schema.Resource {
 
 		Importer: &schema.ResourceImporter{StateContext: resourceAgentProjectAssignmentImport},
 
-		Description: "assign an agent to a project (multiple self-hosted agents). More details here: https://docs.env0.com/docs/multiple-self-hosted-agents",
+		Description: "assign a runner to a project (multiple self-hosted runners). More details here: https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-runner/multiple-self-hosted-runners",
 
 		Schema: map[string]*schema.Schema{
 			"agent_id": {
 				Type:        schema.TypeString,
-				Description: "id of the agent",
+				Description: "id of the runner",
 				Required:    true,
 			},
 			"project_id": {

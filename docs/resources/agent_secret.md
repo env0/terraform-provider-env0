@@ -17,7 +17,7 @@ description: |-
 
 ### Required
 
-- `agent_id` (String) the agent pool id this secret belongs to
+- `agent_id` (String) the runner pool id this secret belongs to
 
 ### Optional
 

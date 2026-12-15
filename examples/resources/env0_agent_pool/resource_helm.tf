@@ -1,12 +1,12 @@
-# Create agent pool and install agent using helm chart
+# Create runner pool and install runner using helm chart
 
 variable "agent_custom_configuration" {
   type        = map(any)
-  description = "See https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-agent/custom-optional-configuration"
+  description = "See https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-runner/custom-optional-configuration"
 }
 
 resource "env0_agent_pool" "default" {
-  name = "default self-hosted agent"
+  name = "default self-hosted runner"
 }
 
 resource "env0_agent_secret" "first" {

@@ -3,12 +3,12 @@
 page_title: "env0_agent_project_assignment Resource - terraform-provider-env0"
 subcategory: ""
 description: |-
-  assign an agent to a project (multiple self-hosted agents). More details here: https://docs.env0.com/docs/multiple-self-hosted-agents
+  assign a runner to a project (multiple self-hosted runners). More details here: https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-runner/multiple-self-hosted-runners
 ---
 
 # env0_agent_project_assignment (Resource)
 
-assign an agent to a project (multiple self-hosted agents). More details here: https://docs.env0.com/docs/multiple-self-hosted-agents
+assign a runner to a project (multiple self-hosted runners). More details here: https://docs.envzero.com/guides/admin-guide/self-hosted-kubernetes-runner/multiple-self-hosted-runners
 
 ## Example Usage
 
@@ -31,7 +31,7 @@ resource "env0_agent_project_assignment" "example" {
 
 ### Required
 
-- `agent_id` (String) id of the agent
+- `agent_id` (String) id of the runner
 - `project_id` (String) id of the project
 
 ### Read-Only
