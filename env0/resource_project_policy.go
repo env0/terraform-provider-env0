@@ -138,6 +138,18 @@ func resourceProjectPolicy() *schema.Resource {
 				Optional:    true,
 				Default:     false,
 			},
+			"drift_fix_instruction_files_enabled": {
+				Type:        schema.TypeBool,
+				Description: "if 'true' the drift fix agent follows the instruction files in the environment's repository (AGENTS.md and CLAUDE.md, or 'drift_fix_instruction_file_name'). Default is 'false'",
+				Optional:    true,
+				Default:     false,
+			},
+			"drift_fix_instruction_file_name": {
+				Type:             schema.TypeString,
+				Description:      "a bare file name the drift fix agent reads instead of AGENTS.md and CLAUDE.md (for example 'CONTRIBUTING.md'). At most 255 characters, with no '/', backslash, '..' or glob characters ('*?[]{}'). Omitting it reads AGENTS.md and CLAUDE.md",
+				Optional:         true,
+				ValidateDiagFunc: ValidateInstructionFileName,
+			},
 		},
 	}
 }

@@ -18,23 +18,25 @@ func TestUnitProjectPolicyResource(t *testing.T) {
 	accessor := resourceAccessor(resourceType, resourceName)
 
 	policy := client.Policy{
-		Id:                          "id0",
-		ProjectId:                   "project0",
-		NumberOfEnvironments:        new(1),
-		NumberOfEnvironmentsTotal:   new(1),
-		IncludeCostEstimation:       true,
-		SkipApplyWhenPlanIsEmpty:    true,
-		DisableDestroyEnvironments:  true,
-		SkipRedundantDeployments:    true,
-		UpdatedBy:                   "updater0",
-		MaxTtl:                      new("inherit"),
-		DefaultTtl:                  new("inherit"),
-		ForceRemoteBackend:          true,
-		DriftDetectionCron:          "0 4 * * *",
-		DriftDetectionEnabled:       true,
-		AutoDriftRemediation:        "CODE_TO_CLOUD",
-		VcsPrCommentsEnabledDefault: true,
-		OutputsAsInputsEnabled:      true,
+		Id:                              "id0",
+		ProjectId:                       "project0",
+		NumberOfEnvironments:            new(1),
+		NumberOfEnvironmentsTotal:       new(1),
+		IncludeCostEstimation:           true,
+		SkipApplyWhenPlanIsEmpty:        true,
+		DisableDestroyEnvironments:      true,
+		SkipRedundantDeployments:        true,
+		UpdatedBy:                       "updater0",
+		MaxTtl:                          new("inherit"),
+		DefaultTtl:                      new("inherit"),
+		ForceRemoteBackend:              true,
+		DriftDetectionCron:              "0 4 * * *",
+		DriftDetectionEnabled:           true,
+		AutoDriftRemediation:            "CODE_TO_CLOUD",
+		VcsPrCommentsEnabledDefault:     true,
+		OutputsAsInputsEnabled:          true,
+		DriftFixInstructionFilesEnabled: true,
+		DriftFixInstructionFileName:     new("CLAUDE.md"),
 	}
 
 	updatedPolicy := client.Policy{
@@ -66,21 +68,23 @@ func TestUnitProjectPolicyResource(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
-						"project_id":                      policy.ProjectId,
-						"number_of_environments":          *policy.NumberOfEnvironments,
-						"number_of_environments_total":    *policy.NumberOfEnvironmentsTotal,
-						"requires_approval_default":       policy.RequiresApprovalDefault,
-						"include_cost_estimation":         policy.IncludeCostEstimation,
-						"skip_apply_when_plan_is_empty":   policy.SkipApplyWhenPlanIsEmpty,
-						"disable_destroy_environments":    policy.DisableDestroyEnvironments,
-						"skip_redundant_deployments":      policy.SkipRedundantDeployments,
-						"run_pull_request_plan_default":   policy.RunPullRequestPlanDefault,
-						"continuous_deployment_default":   policy.ContinuousDeploymentDefault,
-						"force_remote_backend":            policy.ForceRemoteBackend,
-						"drift_detection_cron":            policy.DriftDetectionCron,
-						"auto_drift_remediation":          policy.AutoDriftRemediation,
-						"vcs_pr_comments_enabled_default": policy.VcsPrCommentsEnabledDefault,
-						"outputs_as_inputs_enabled":       policy.OutputsAsInputsEnabled,
+						"project_id":                          policy.ProjectId,
+						"number_of_environments":              *policy.NumberOfEnvironments,
+						"number_of_environments_total":        *policy.NumberOfEnvironmentsTotal,
+						"requires_approval_default":           policy.RequiresApprovalDefault,
+						"include_cost_estimation":             policy.IncludeCostEstimation,
+						"skip_apply_when_plan_is_empty":       policy.SkipApplyWhenPlanIsEmpty,
+						"disable_destroy_environments":        policy.DisableDestroyEnvironments,
+						"skip_redundant_deployments":          policy.SkipRedundantDeployments,
+						"run_pull_request_plan_default":       policy.RunPullRequestPlanDefault,
+						"continuous_deployment_default":       policy.ContinuousDeploymentDefault,
+						"force_remote_backend":                policy.ForceRemoteBackend,
+						"drift_detection_cron":                policy.DriftDetectionCron,
+						"auto_drift_remediation":              policy.AutoDriftRemediation,
+						"vcs_pr_comments_enabled_default":     policy.VcsPrCommentsEnabledDefault,
+						"outputs_as_inputs_enabled":           policy.OutputsAsInputsEnabled,
+						"drift_fix_instruction_files_enabled": policy.DriftFixInstructionFilesEnabled,
+						"drift_fix_instruction_file_name":     *policy.DriftFixInstructionFileName,
 					}),
 					Check: resource.ComposeAggregateTestCheckFunc(
 						resource.TestCheckResourceAttr(accessor, "project_id", policy.ProjectId),
@@ -100,6 +104,8 @@ func TestUnitProjectPolicyResource(t *testing.T) {
 						resource.TestCheckResourceAttr(accessor, "auto_drift_remediation", policy.AutoDriftRemediation),
 						resource.TestCheckResourceAttr(accessor, "vcs_pr_comments_enabled_default", strconv.FormatBool(policy.VcsPrCommentsEnabledDefault)),
 						resource.TestCheckResourceAttr(accessor, "outputs_as_inputs_enabled", strconv.FormatBool(policy.OutputsAsInputsEnabled)),
+						resource.TestCheckResourceAttr(accessor, "drift_fix_instruction_files_enabled", "true"),
+						resource.TestCheckResourceAttr(accessor, "drift_fix_instruction_file_name", *policy.DriftFixInstructionFileName),
 					),
 				},
 				{
@@ -130,6 +136,8 @@ func TestUnitProjectPolicyResource(t *testing.T) {
 						resource.TestCheckResourceAttr(accessor, "auto_drift_remediation", updatedPolicy.AutoDriftRemediation),
 						resource.TestCheckResourceAttr(accessor, "vcs_pr_comments_enabled_default", strconv.FormatBool(updatedPolicy.VcsPrCommentsEnabledDefault)),
 						resource.TestCheckResourceAttr(accessor, "outputs_as_inputs_enabled", strconv.FormatBool(updatedPolicy.OutputsAsInputsEnabled)),
+						resource.TestCheckResourceAttr(accessor, "drift_fix_instruction_files_enabled", "false"),
+						resource.TestCheckResourceAttr(accessor, "drift_fix_instruction_file_name", ""),
 					),
 				},
 			},
@@ -139,22 +147,24 @@ func TestUnitProjectPolicyResource(t *testing.T) {
 			gomock.InOrder(
 				// Create
 				mock.EXPECT().PolicyUpdate(client.PolicyUpdatePayload{
-					ProjectId:                   policy.ProjectId,
-					NumberOfEnvironments:        *policy.NumberOfEnvironments,
-					NumberOfEnvironmentsTotal:   *policy.NumberOfEnvironmentsTotal,
-					RequiresApprovalDefault:     policy.RequiresApprovalDefault,
-					IncludeCostEstimation:       policy.IncludeCostEstimation,
-					SkipApplyWhenPlanIsEmpty:    policy.SkipApplyWhenPlanIsEmpty,
-					DisableDestroyEnvironments:  policy.DisableDestroyEnvironments,
-					SkipRedundantDeployments:    policy.SkipRedundantDeployments,
-					MaxTtl:                      new("inherit"),
-					DefaultTtl:                  new("inherit"),
-					ForceRemoteBackend:          true,
-					DriftDetectionEnabled:       true,
-					DriftDetectionCron:          policy.DriftDetectionCron,
-					AutoDriftRemediation:        policy.AutoDriftRemediation,
-					VcsPrCommentsEnabledDefault: policy.VcsPrCommentsEnabledDefault,
-					OutputsAsInputsEnabled:      policy.OutputsAsInputsEnabled,
+					ProjectId:                       policy.ProjectId,
+					NumberOfEnvironments:            *policy.NumberOfEnvironments,
+					NumberOfEnvironmentsTotal:       *policy.NumberOfEnvironmentsTotal,
+					RequiresApprovalDefault:         policy.RequiresApprovalDefault,
+					IncludeCostEstimation:           policy.IncludeCostEstimation,
+					SkipApplyWhenPlanIsEmpty:        policy.SkipApplyWhenPlanIsEmpty,
+					DisableDestroyEnvironments:      policy.DisableDestroyEnvironments,
+					SkipRedundantDeployments:        policy.SkipRedundantDeployments,
+					MaxTtl:                          new("inherit"),
+					DefaultTtl:                      new("inherit"),
+					ForceRemoteBackend:              true,
+					DriftDetectionEnabled:           true,
+					DriftDetectionCron:              policy.DriftDetectionCron,
+					AutoDriftRemediation:            policy.AutoDriftRemediation,
+					VcsPrCommentsEnabledDefault:     policy.VcsPrCommentsEnabledDefault,
+					OutputsAsInputsEnabled:          policy.OutputsAsInputsEnabled,
+					DriftFixInstructionFilesEnabled: true,
+					DriftFixInstructionFileName:     policy.DriftFixInstructionFileName,
 				}).Times(1).Return(policy, nil),
 				mock.EXPECT().Policy(gomock.Any()).Times(2).Return(policy, nil), // 1 after create, 1 before update
 				// Update
@@ -438,6 +448,62 @@ func TestUnitProjectPolicyResource(t *testing.T) {
 						"default_ttl":                   "1-d",
 					}),
 					ExpectError: regexp.MustCompile("max_ttl and default_ttl must both inherit organization settings or override them"),
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {})
+	})
+
+	t.Run("import reads the instruction file settings", func(t *testing.T) {
+		importedPolicy := client.Policy{
+			Id:                              "id0",
+			ProjectId:                       "project0",
+			RequiresApprovalDefault:         true,
+			UpdatedBy:                       "updater0",
+			MaxTtl:                          new("inherit"),
+			DefaultTtl:                      new("inherit"),
+			AutoDriftRemediation:            "DISABLED",
+			DriftFixInstructionFilesEnabled: true,
+			DriftFixInstructionFileName:     new("CLAUDE.md"),
+		}
+
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"project_id":                          importedPolicy.ProjectId,
+						"drift_fix_instruction_files_enabled": true,
+						"drift_fix_instruction_file_name":     "CLAUDE.md",
+					}),
+				},
+				{
+					ResourceName:      accessor,
+					ImportState:       true,
+					ImportStateId:     importedPolicy.ProjectId,
+					ImportStateVerify: true,
+				},
+			},
+		}
+
+		runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+			gomock.InOrder(
+				mock.EXPECT().PolicyUpdate(gomock.Any()).Times(1).Return(importedPolicy, nil),
+				mock.EXPECT().Policy(importedPolicy.ProjectId).MinTimes(1).Return(importedPolicy, nil),
+				mock.EXPECT().PolicyUpdate(gomock.Any()).Times(1).Return(resetPolicy, nil),
+			)
+		})
+	})
+
+	t.Run("Create Failure - instruction file name is a path", func(t *testing.T) {
+		testCase := resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: resourceConfigCreate(resourceType, resourceName, map[string]any{
+						"project_id":                      policy.ProjectId,
+						"drift_fix_instruction_file_name": "docs/AGENTS.md",
+					}),
+					ExpectError: regexp.MustCompile("drift_fix_instruction_file_name must be a bare file name"),
 				},
 			},
 		}

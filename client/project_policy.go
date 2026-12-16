@@ -1,47 +1,52 @@
 package client
 
 type Policy struct {
-	Id                          string  `json:"id"                                  tfschema:"-"`
-	ProjectId                   string  `json:"projectId"`
-	NumberOfEnvironments        *int    `json:"numberOfEnvironments,omitempty"      tfschema:",omitempty"`
-	NumberOfEnvironmentsTotal   *int    `json:"numberOfEnvironmentsTotal,omitempty" tfschema:",omitempty"`
-	RequiresApprovalDefault     bool    `json:"requiresApprovalDefault"`
-	IncludeCostEstimation       bool    `json:"includeCostEstimation"`
-	SkipApplyWhenPlanIsEmpty    bool    `json:"skipApplyWhenPlanIsEmpty"`
-	DisableDestroyEnvironments  bool    `json:"disableDestroyEnvironments"`
-	SkipRedundantDeployments    bool    `json:"skipRedundantDeployments"`
-	UpdatedBy                   string  `json:"updatedBy"`
-	RunPullRequestPlanDefault   bool    `json:"runPullRequestPlanDefault"`
-	ContinuousDeploymentDefault bool    `json:"continuousDeploymentDefault"`
-	VcsPrCommentsEnabledDefault bool    `json:"vcsPrCommentsEnabledDefault"`
-	MaxTtl                      *string `json:"maxTtl,omitempty"                    tfschema:",omitempty"`
-	DefaultTtl                  *string `json:"defaultTtl,omitempty"                tfschema:",omitempty"`
-	ForceRemoteBackend          bool    `json:"forceRemoteBackend"`
-	DriftDetectionCron          string  `json:"driftDetectionCron"`
-	DriftDetectionEnabled       bool    `json:"driftDetectionEnabled"`
-	AutoDriftRemediation        string  `json:"autoDriftRemediation"`
-	OutputsAsInputsEnabled      bool    `json:"outputsAsInputsEnabled"`
+	Id                              string  `json:"id"                                    tfschema:"-"`
+	ProjectId                       string  `json:"projectId"`
+	NumberOfEnvironments            *int    `json:"numberOfEnvironments,omitempty"        tfschema:",omitempty"`
+	NumberOfEnvironmentsTotal       *int    `json:"numberOfEnvironmentsTotal,omitempty"   tfschema:",omitempty"`
+	RequiresApprovalDefault         bool    `json:"requiresApprovalDefault"`
+	IncludeCostEstimation           bool    `json:"includeCostEstimation"`
+	SkipApplyWhenPlanIsEmpty        bool    `json:"skipApplyWhenPlanIsEmpty"`
+	DisableDestroyEnvironments      bool    `json:"disableDestroyEnvironments"`
+	SkipRedundantDeployments        bool    `json:"skipRedundantDeployments"`
+	UpdatedBy                       string  `json:"updatedBy"`
+	RunPullRequestPlanDefault       bool    `json:"runPullRequestPlanDefault"`
+	ContinuousDeploymentDefault     bool    `json:"continuousDeploymentDefault"`
+	VcsPrCommentsEnabledDefault     bool    `json:"vcsPrCommentsEnabledDefault"`
+	MaxTtl                          *string `json:"maxTtl,omitempty"                      tfschema:",omitempty"`
+	DefaultTtl                      *string `json:"defaultTtl,omitempty"                  tfschema:",omitempty"`
+	ForceRemoteBackend              bool    `json:"forceRemoteBackend"`
+	DriftDetectionCron              string  `json:"driftDetectionCron"`
+	DriftDetectionEnabled           bool    `json:"driftDetectionEnabled"`
+	AutoDriftRemediation            string  `json:"autoDriftRemediation"`
+	OutputsAsInputsEnabled          bool    `json:"outputsAsInputsEnabled"`
+	DriftFixInstructionFilesEnabled bool    `json:"driftFixInstructionFilesEnabled"`
+	DriftFixInstructionFileName     *string `json:"driftFixInstructionFileName,omitempty"`
 }
 
 type PolicyUpdatePayload struct {
-	ProjectId                   string  `json:"projectId"`
-	NumberOfEnvironments        int     `json:"numberOfEnvironments,omitempty"`
-	NumberOfEnvironmentsTotal   int     `json:"numberOfEnvironmentsTotal,omitempty"`
-	RequiresApprovalDefault     bool    `json:"requiresApprovalDefault"`
-	IncludeCostEstimation       bool    `json:"includeCostEstimation"`
-	SkipApplyWhenPlanIsEmpty    bool    `json:"skipApplyWhenPlanIsEmpty"`
-	DisableDestroyEnvironments  bool    `json:"disableDestroyEnvironments"`
-	SkipRedundantDeployments    bool    `json:"skipRedundantDeployments"`
-	RunPullRequestPlanDefault   bool    `json:"runPullRequestPlanDefault"`
-	ContinuousDeploymentDefault bool    `json:"continuousDeploymentDefault"`
-	MaxTtl                      *string `json:"maxTtl"`
-	DefaultTtl                  *string `json:"defaultTtl"`
-	ForceRemoteBackend          bool    `json:"forceRemoteBackend"`
-	DriftDetectionCron          string  `json:"driftDetectionCron"`
-	DriftDetectionEnabled       bool    `json:"driftDetectionEnabled"`
-	AutoDriftRemediation        string  `json:"autoDriftRemediation,omitempty"`
-	VcsPrCommentsEnabledDefault bool    `json:"vcsPrCommentsEnabledDefault"`
-	OutputsAsInputsEnabled      bool    `json:"outputsAsInputsEnabled"`
+	ProjectId                       string  `json:"projectId"`
+	NumberOfEnvironments            int     `json:"numberOfEnvironments,omitempty"`
+	NumberOfEnvironmentsTotal       int     `json:"numberOfEnvironmentsTotal,omitempty"`
+	RequiresApprovalDefault         bool    `json:"requiresApprovalDefault"`
+	IncludeCostEstimation           bool    `json:"includeCostEstimation"`
+	SkipApplyWhenPlanIsEmpty        bool    `json:"skipApplyWhenPlanIsEmpty"`
+	DisableDestroyEnvironments      bool    `json:"disableDestroyEnvironments"`
+	SkipRedundantDeployments        bool    `json:"skipRedundantDeployments"`
+	RunPullRequestPlanDefault       bool    `json:"runPullRequestPlanDefault"`
+	ContinuousDeploymentDefault     bool    `json:"continuousDeploymentDefault"`
+	MaxTtl                          *string `json:"maxTtl"`
+	DefaultTtl                      *string `json:"defaultTtl"`
+	ForceRemoteBackend              bool    `json:"forceRemoteBackend"`
+	DriftDetectionCron              string  `json:"driftDetectionCron"`
+	DriftDetectionEnabled           bool    `json:"driftDetectionEnabled"`
+	AutoDriftRemediation            string  `json:"autoDriftRemediation,omitempty"`
+	VcsPrCommentsEnabledDefault     bool    `json:"vcsPrCommentsEnabledDefault"`
+	OutputsAsInputsEnabled          bool    `json:"outputsAsInputsEnabled"`
+	DriftFixInstructionFilesEnabled bool    `json:"driftFixInstructionFilesEnabled"`
+	// The API keeps a saved file name the request omits, so an unset one is sent as null to clear it.
+	DriftFixInstructionFileName *string `json:"driftFixInstructionFileName" tfschema:",omitempty"`
 }
 
 // Policy retrieves a policy from the API

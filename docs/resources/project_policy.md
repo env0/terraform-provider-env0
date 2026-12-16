@@ -28,6 +28,9 @@ resource "env0_project_policy" "example" {
   skip_redundant_deployments    = true
   drift_detection_cron          = "0 4 * * *"     # Run drift detection daily at 4 AM
   auto_drift_remediation        = "CODE_TO_CLOUD" # Optional, defaults to "DISABLED"
+
+  drift_fix_instruction_files_enabled = true
+  drift_fix_instruction_file_name     = "CONTRIBUTING.md" # Optional, the agent reads AGENTS.md and CLAUDE.md when unset
 }
 ```
 
@@ -45,6 +48,8 @@ resource "env0_project_policy" "example" {
 - `default_ttl` (String) the default environment time-to-live allowed on deploy time. Format is <number>-<M/w/d/h> (Examples: 12-h, 3-d, 1-w, 1-M). Set to 'Infinite' for environments that never expire (requires max_ttl to be 'Infinite' as well). Default value is 'inherit' which inherits the organization policy. must be equal or shorter than max_ttl
 - `disable_destroy_environments` (Boolean) Disallow destroying environment in the project
 - `drift_detection_cron` (String) default cron expression for new environments
+- `drift_fix_instruction_file_name` (String) a bare file name the drift fix agent reads instead of AGENTS.md and CLAUDE.md (for example 'CONTRIBUTING.md'). At most 255 characters, with no '/', backslash, '..' or glob characters ('*?[]{}'). Omitting it reads AGENTS.md and CLAUDE.md
+- `drift_fix_instruction_files_enabled` (Boolean) if 'true' the drift fix agent follows the instruction files in the environment's repository (AGENTS.md and CLAUDE.md, or 'drift_fix_instruction_file_name'). Default is 'false'
 - `force_remote_backend` (Boolean) if 'true' all environments created in this project will be forced to use env0 remote backend. Default is 'false'
 - `include_cost_estimation` (Boolean) Enable cost estimation for the project
 - `max_ttl` (String) the maximum environment time-to-live allowed on deploy time. Format is <number>-<M/w/d/h> (Examples: 12-h, 3-d, 1-w, 1-M). Set to 'Infinite' for environments that never expire. Default value is 'inherit' which inherits the organization policy. must be equal or longer than default_ttl

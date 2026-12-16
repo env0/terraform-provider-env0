@@ -19,6 +19,10 @@ resource "env0_project_policy" "test_policy" {
   skip_redundant_deployments    = false
   drift_detection_cron          = var.second_run ? "0 4 * * *" : "0 3 * * *"
   auto_drift_remediation        = var.second_run ? "DISABLED" : "CODE_TO_CLOUD"
+
+  drift_fix_instruction_files_enabled = !var.second_run
+  # Unset on the second run: the API must accept the null the provider sends.
+  drift_fix_instruction_file_name = var.second_run ? null : "CLAUDE.md"
 }
 
 resource "env0_project_policy" "test_policy_2" {
