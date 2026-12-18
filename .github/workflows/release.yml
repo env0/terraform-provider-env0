@@ -24,7 +24,7 @@ jobs:
         with:
           go-version: "${{ env.GO_VERSION }}"
       - name: Import GPG key
-        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
+        uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
         id: import_gpg
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -32,7 +32,7 @@ jobs:
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
-          version: "v2.20.3"
+          version: "v2.20.6"
           args: release --clean
         env:
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
@@ -58,7 +58,7 @@ jobs:
         run: echo "tag=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^")" >> "$GITHUB_OUTPUT"
       - name: Record the release in Linear
         continue-on-error: true
-        uses: linear/linear-release-action@dd4fc407f860b9460d2cf0b3fb1edd8985cf443f # v0.18.2
+        uses: linear/linear-release-action@eaf8d4045a5a3c93622c61803982954f17206b2f # v0.18.6
         with:
           access_key: ${{ secrets.LINEAR_ACCESS_KEY }}
           version: ${{ github.ref_name }}
