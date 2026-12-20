@@ -120,7 +120,7 @@ func resourceVcsConnectionCreate(ctx context.Context, d *schema.ResourceData, me
 			return diag.Errorf("schema resource data deserialization failed: %v", err)
 		}
 
-		// ponytail: a token left by a failed connection create is reused on retry, since the API keeps one token per identity
+		// A token left by a failed connection create is reused on retry, since the API keeps one token per identity.
 		token, err := apiClient.AzureDevOpsManagedIdentityTokenCreate(identity)
 		if err != nil {
 			return diag.Errorf("could not create the Azure DevOps managed identity token: %v", err)
