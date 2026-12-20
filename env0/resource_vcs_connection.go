@@ -2,6 +2,7 @@ package env0
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/env0/terraform-provider-env0/client"
@@ -14,6 +15,8 @@ import (
 const azureDevOpsVcsType = "AzureDevOps"
 
 var azureDevOpsManagedIdentityFields = []string{"tenant_id", "client_id", "organization_name"}
+
+var errAzureDevOpsOAuthConnection = errors.New("this resource manages only Azure DevOps managed identity connections: reference an OAuth connection with the env0_vcs_connection data source")
 
 func resourceVcsConnection() *schema.Resource {
 	return &schema.Resource{
@@ -152,22 +155,41 @@ func resourceVcsConnectionRead(ctx context.Context, d *schema.ResourceData, meta
 		return diag.Errorf("schema resource data serialization failed: %v", err)
 	}
 
-	if vcsConnection.Type != azureDevOpsVcsType || vcsConnection.TokenId == "" {
+	if vcsConnection.Type != azureDevOpsVcsType {
 		return nil
+	}
+
+	identity, err := getAzureDevOpsManagedIdentity(apiClient, vcsConnection)
+	if errors.Is(err, errAzureDevOpsOAuthConnection) {
+		return nil
+	}
+
+	if err != nil {
+		return diag.FromErr(err)
+	}
+
+	if err := writeResourceData(identity, d); err != nil {
+		return diag.Errorf("schema resource data serialization failed: %v", err)
+	}
+
+	return nil
+}
+
+func getAzureDevOpsManagedIdentity(apiClient client.ApiClientInterface, vcsConnection *client.VcsConnection) (*client.AzureDevOpsManagedIdentity, error) {
+	if vcsConnection.TokenId == "" {
+		return nil, errAzureDevOpsOAuthConnection
 	}
 
 	token, err := apiClient.GitToken(vcsConnection.TokenId)
 	if err != nil {
-		return diag.Errorf("could not get the Azure DevOps token of the VCS connection: %v", err)
+		return nil, fmt.Errorf("could not get the Azure DevOps token of the VCS connection: %w", err)
 	}
 
-	if token.AzureDevOpsManagedIdentity != nil {
-		if err := writeResourceData(token.AzureDevOpsManagedIdentity, d); err != nil {
-			return diag.Errorf("schema resource data serialization failed: %v", err)
-		}
+	if token.AzureDevOpsManagedIdentity == nil {
+		return nil, errAzureDevOpsOAuthConnection
 	}
 
-	return nil
+	return token.AzureDevOpsManagedIdentity, nil
 }
 
 func resourceVcsConnectionUpdate(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
@@ -238,6 +260,12 @@ func resourceVcsConnectionImport(ctx context.Context, d *schema.ResourceData, me
 	vcsConnection, err := getVcsConnection(ctx, d.Id(), meta)
 	if err != nil {
 		return nil, err
+	}
+
+	if vcsConnection.Type == azureDevOpsVcsType {
+		if _, err := getAzureDevOpsManagedIdentity(meta.(client.ApiClientInterface), vcsConnection); err != nil {
+			return nil, fmt.Errorf("could not import VCS connection %s: %w", vcsConnection.Id, err)
+		}
 	}
 
 	if err := writeResourceData(vcsConnection, d); err != nil {

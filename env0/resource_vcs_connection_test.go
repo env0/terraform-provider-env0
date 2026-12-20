@@ -335,6 +335,48 @@ func TestUnitVcsConnectionResource(t *testing.T) {
 		})
 	})
 
+	for _, oauth := range []struct {
+		name    string
+		tokenId string
+	}{
+		{name: "token without a managed identity", tokenId: "oauth-token-id"},
+		{name: "no token", tokenId: ""},
+	} {
+		t.Run("Azure DevOps - Import OAuth Connection - "+oauth.name, func(t *testing.T) {
+			oauthConnection := azureDevOpsConnection
+			oauthConnection.Id = uuid.NewString()
+			oauthConnection.TokenId = oauth.tokenId
+
+			testCase := resource.TestCase{
+				Steps: []resource.TestStep{
+					{
+						Config: resourceConfigCreate(resourceType, resourceName, azureDevOpsConfig),
+					},
+					{
+						ResourceName:  resourceNameImport,
+						ImportState:   true,
+						ImportStateId: oauthConnection.Id,
+						ExpectError:   regexp.MustCompile("this resource manages only Azure DevOps managed identity connections"),
+					},
+				},
+			}
+
+			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+				mock.EXPECT().AzureDevOpsManagedIdentityTokenCreate(identity).Times(1).Return(&identityToken, nil)
+				mock.EXPECT().VcsConnectionCreate(azureDevOpsCreatePayload).Times(1).Return(&azureDevOpsConnection, nil)
+				mock.EXPECT().VcsConnection(azureDevOpsConnection.Id).AnyTimes().Return(&azureDevOpsConnection, nil)
+				mock.EXPECT().GitToken(identityToken.Id).AnyTimes().Return(&identityToken, nil)
+				mock.EXPECT().VcsConnection(oauthConnection.Id).Times(1).Return(&oauthConnection, nil)
+
+				if oauth.tokenId != "" {
+					mock.EXPECT().GitToken(oauth.tokenId).Times(1).Return(&client.GitToken{Id: oauth.tokenId}, nil)
+				}
+
+				mock.EXPECT().VcsConnectionDelete(azureDevOpsConnection.Id).Times(1)
+			})
+		})
+	}
+
 	t.Run("Azure DevOps - Token Create Failure", func(t *testing.T) {
 		testCase := resource.TestCase{
 			Steps: []resource.TestStep{
