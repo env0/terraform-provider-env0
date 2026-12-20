@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.44.0](https://github.com/env0/terraform-provider-env0/compare/v1.43.0...v1.44.0) (2026-12-20)
+
+
+### Features
+
+* Support Azure DevOps managed identity in env0_vcs_connection (APO-2026) ([#1213](https://github.com/env0/terraform-provider-env0/issues/1213)) ([c7c99e0](https://github.com/env0/terraform-provider-env0/commit/c7c99e0dc6d6368ae69af837d0f2d0ae875111e0))
+
+
+### Bug Fixes
+
+* **deps:** Update non-major ([#1177](https://github.com/env0/terraform-provider-env0/issues/1177)) ([4e8bb9f](https://github.com/env0/terraform-provider-env0/commit/4e8bb9f073f0e99bc29830aa6c2b7821756d0ecd))
+
 ## [1.43.0](https://github.com/env0/terraform-provider-env0/compare/v1.42.1...v1.43.0) (2026-12-15)
 
 
