@@ -22,9 +22,15 @@ data "env0_vcs_connection" "gitlab" {
   connection_type = "DeploymentPipeline"
 }
 
-# Azure DevOps
+# Azure DevOps - OAuth (authorize the connection in the env0 UI first)
 data "env0_vcs_connection" "azure" {
   access_scope    = "my-display-name"
+  connection_type = "DeploymentPipeline"
+}
+
+# Azure DevOps - managed identity
+data "env0_vcs_connection" "azure_managed_identity" {
+  access_scope    = "my-identity-display-name (my-ado-org)"
   connection_type = "DeploymentPipeline"
 }
 

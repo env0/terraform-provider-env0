@@ -110,6 +110,60 @@ var _ = Describe("GitToken Client", func() {
 		})
 	})
 
+	Describe("Create Azure DevOps managed identity token", func() {
+		var (
+			createdGitToken *GitToken
+			err             error
+		)
+
+		identity := AzureDevOpsManagedIdentity{
+			TenantId:         "tenant-id",
+			ClientId:         "client-id",
+			OrganizationName: "my-ado-org",
+		}
+
+		mockIdentityToken := GitToken{
+			Id:                         "identity-token-id",
+			Name:                       "env0 identity (my-ado-org)",
+			OrganizationId:             organizationId,
+			AzureDevOpsManagedIdentity: &identity,
+		}
+
+		BeforeEach(func() {
+			mockOrganizationIdCall()
+
+			expectedCreateRequest := AzureDevOpsManagedIdentityTokenCreatePayload{
+				GitProvider:     "AzureDevOps",
+				OrganizationId:  organizationId,
+				ManagedIdentity: identity,
+			}
+
+			httpCall = mockHttpClient.EXPECT().
+				Post("/tokens/git", expectedCreateRequest, gomock.Any()).
+				Do(func(path string, request any, response *GitToken) {
+					*response = mockIdentityToken
+				})
+
+			createdGitToken, err = apiClient.AzureDevOpsManagedIdentityTokenCreate(identity)
+		})
+
+		It("Should get organization id", func() {
+			organizationIdCall.Times(1)
+		})
+
+		It("Should send POST request to /tokens/git with the managed identity", func() {
+			httpCall.Times(1)
+		})
+
+		It("Should not return error", func() {
+			Expect(err).To(BeNil())
+		})
+
+		It("Should return the created token", func() {
+			Expect(*createdGitToken).To(Equal(mockIdentityToken))
+		})
+	})
+
 	Describe("Update GitToken", func() {
 		var (
 			updatedGitToken *GitToken
