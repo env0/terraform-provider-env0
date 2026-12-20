@@ -14,7 +14,7 @@ The `access_scope` format depends on the VCS provider type:
 - **GitHub**: `Organization:<org-name>` or `User:<username>`
 - **Bitbucket**: `Workspace:<workspace-slug>`
 - **GitLab**: `<username>` or `<token-name>`
-- **Azure DevOps**: `<display-name>`
+- **Azure DevOps**: `<display-name>` for OAuth, or `<display-name> (<ado-org>)` for a managed identity
 - **Self-hosted** (GitHubEnterprise, GitLabEnterprise, BitBucketServer): `url:<base-url>` or `url:<repository-url>`
 
 ## Example Usage
@@ -44,9 +44,15 @@ data "env0_vcs_connection" "gitlab" {
   connection_type = "DeploymentPipeline"
 }
 
-# Azure DevOps
+# Azure DevOps - OAuth (authorize the connection in the env0 UI first)
 data "env0_vcs_connection" "azure" {
   access_scope    = "my-display-name"
+  connection_type = "DeploymentPipeline"
+}
+
+# Azure DevOps - managed identity
+data "env0_vcs_connection" "azure_managed_identity" {
+  access_scope    = "my-identity-display-name (my-ado-org)"
   connection_type = "DeploymentPipeline"
 }
 
@@ -81,7 +87,7 @@ resource "env0_template" "example" {
 
 ### Required
 
-- `access_scope` (String) the access scope of the VCS connection. The format depends on the VCS type: 'Organization:<org-name>' or 'User:<username>' for GitHub, 'Workspace:<workspace-slug>' for Bitbucket, '<username>' or '<token-name>' for GitLab, '<display-name>' for Azure DevOps, or 'url:<base-url>' for self-hosted VCS
+- `access_scope` (String) the access scope of the VCS connection. The format depends on the VCS type: 'Organization:<org-name>' or 'User:<username>' for GitHub, 'Workspace:<workspace-slug>' for Bitbucket, '<username>' or '<token-name>' for GitLab, '<display-name>' for Azure DevOps OAuth, '<display-name> (<ado-org>)' for Azure DevOps managed identity, or 'url:<base-url>' for self-hosted VCS
 - `connection_type` (String) the connection type. Valid values: 'DeploymentPipeline' or 'CodeWrite'
 
 ### Read-Only

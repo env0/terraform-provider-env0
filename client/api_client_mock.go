@@ -466,6 +466,21 @@ func (mr *MockApiClientInterfaceMockRecorder) AssignUserToProject(arg0, arg1 any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AssignUserToProject", reflect.TypeOf((*MockApiClientInterface)(nil).AssignUserToProject), arg0, arg1)
 }
 
+// AzureDevOpsManagedIdentityTokenCreate mocks base method.
+func (m *MockApiClientInterface) AzureDevOpsManagedIdentityTokenCreate(arg0 AzureDevOpsManagedIdentity) (*GitToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AzureDevOpsManagedIdentityTokenCreate", arg0)
+	ret0, _ := ret[0].(*GitToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AzureDevOpsManagedIdentityTokenCreate indicates an expected call of AzureDevOpsManagedIdentityTokenCreate.
+func (mr *MockApiClientInterfaceMockRecorder) AzureDevOpsManagedIdentityTokenCreate(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AzureDevOpsManagedIdentityTokenCreate", reflect.TypeOf((*MockApiClientInterface)(nil).AzureDevOpsManagedIdentityTokenCreate), arg0)
+}
+
 // CachedTemplate mocks base method.
 func (m *MockApiClientInterface) CachedTemplate(arg0 string) (Template, error) {
 	m.ctrl.T.Helper()
