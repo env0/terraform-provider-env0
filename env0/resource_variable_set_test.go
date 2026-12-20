@@ -735,7 +735,7 @@ func TestUnitVariableSetResource(t *testing.T) {
 			)
 		})
 
-		t.Run("a rejected update keeps the previous state", func(t *testing.T) {
+		t.Run("a rejected update does not block the next plan", func(t *testing.T) {
 			validConfig := variableConfig(`format = "multi_select"
 			values = ["a", "b"]`)
 
@@ -747,7 +747,7 @@ func TestUnitVariableSetResource(t *testing.T) {
 						values = ["z"]`),
 						ExpectError: regexp.MustCompile("value - 'z' is not one of the enum options"),
 					},
-					// Fails to refresh if the rejected values were saved to state.
+					// Fails to refresh if the rejected values in state are checked.
 					{Config: validConfig},
 				},
 			}
@@ -758,6 +758,35 @@ func TestUnitVariableSetResource(t *testing.T) {
 				mock.EXPECT().ConfigurationSetCreate(gomock.Any()).Times(1).Return(&configurationSet, nil)
 				mock.EXPECT().ConfigurationVariablesBySetId(configurationSet.Id).AnyTimes().Return([]client.ConfigurationVariable{multiSelectVariableWithScopeId}, nil)
 				mock.EXPECT().ConfigurationSetUpdate(gomock.Any(), gomock.Any()).Times(0)
+				mock.EXPECT().ConfigurationSetDelete(configurationSet.Id).Times(1).Return(nil)
+			})
+		})
+
+		t.Run("a selection outside the options on the server does not block refresh", func(t *testing.T) {
+			outsideOptions := multiSelectVariableWithScopeId
+			outsideOptions.Value = `["a","z"]`
+
+			testCase := resource.TestCase{
+				Steps: []resource.TestStep{
+					{Config: variableConfig(`format = "multi_select"
+					values = ["a", "b"]`)},
+					{RefreshState: true, ExpectNonEmptyPlan: true},
+					{
+						RefreshState:       true,
+						ExpectNonEmptyPlan: true,
+						Check:              resource.TestCheckResourceAttr(accessor, "variable.0.values.1", "z"),
+					},
+				},
+			}
+
+			runUnitTest(t, testCase, func(mock *client.MockApiClientInterface) {
+				mock.EXPECT().OrganizationId().AnyTimes().Return(organizationId, nil)
+				mock.EXPECT().ConfigurationSet(configurationSet.Id).AnyTimes().Return(&configurationSet, nil)
+				mock.EXPECT().ConfigurationSetCreate(gomock.Any()).Times(1).Return(&configurationSet, nil)
+				gomock.InOrder(
+					mock.EXPECT().ConfigurationVariablesBySetId(configurationSet.Id).Times(2).Return([]client.ConfigurationVariable{multiSelectVariableWithScopeId}, nil),
+					mock.EXPECT().ConfigurationVariablesBySetId(configurationSet.Id).AnyTimes().Return([]client.ConfigurationVariable{outsideOptions}, nil),
+				)
 				mock.EXPECT().ConfigurationSetDelete(configurationSet.Id).Times(1).Return(nil)
 			})
 		})

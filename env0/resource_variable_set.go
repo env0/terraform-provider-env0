@@ -111,7 +111,7 @@ func resourceVariableSet() *schema.Resource {
 	}
 }
 
-func getVariableFromSchema(d map[string]any) (*client.ConfigurationVariable, error) {
+func getVariableFromSchema(d map[string]any, validate bool) (*client.ConfigurationVariable, error) {
 	var res client.ConfigurationVariable
 
 	res.Scope = "SET"
@@ -143,6 +143,11 @@ func getVariableFromSchema(d map[string]any) (*client.ConfigurationVariable, err
 		value = ""
 	} else {
 		res.Value = value
+	}
+
+	// Read only needs the name, type and value to match API variables. State holds what the API returned, which may not pass these checks.
+	if !validate {
+		return &res, nil
 	}
 
 	format := d["format"].(string)
@@ -310,7 +315,7 @@ func getSchemaFromVariables(variables []client.ConfigurationVariable) (any, erro
 	return res, nil
 }
 
-func getVariablesFromSchema(d *schema.ResourceData, organizationId string) ([]client.ConfigurationVariable, error) {
+func getVariablesFromSchema(d *schema.ResourceData, organizationId string, validate bool) ([]client.ConfigurationVariable, error) {
 	res := []client.ConfigurationVariable{}
 
 	ivariables, ok := d.GetOk("variable")
@@ -319,7 +324,7 @@ func getVariablesFromSchema(d *schema.ResourceData, organizationId string) ([]cl
 	}
 
 	for _, ivariable := range ivariables.([]any) {
-		variable, err := getVariableFromSchema(ivariable.(map[string]any))
+		variable, err := getVariableFromSchema(ivariable.(map[string]any), validate)
 		if err != nil {
 			return nil, err
 		}
@@ -351,7 +356,7 @@ func resourceVariableSetCreate(ctx context.Context, d *schema.ResourceData, meta
 		return diag.Errorf("scope_id must be configured for the scope '%s'", payload.Scope)
 	}
 
-	if payload.ConfigurationProperties, err = getVariablesFromSchema(d, organizationId); err != nil {
+	if payload.ConfigurationProperties, err = getVariablesFromSchema(d, organizationId, true); err != nil {
 		return diag.Errorf("failed to get variables from schema: %v", err)
 	}
 
@@ -450,7 +455,7 @@ func resourceVariableSetRead(ctx context.Context, d *schema.ResourceData, meta a
 		return diag.Errorf("failed to get variables from the variables set: %v", err)
 	}
 
-	variablesFromSchema, err := getVariablesFromSchema(d, "")
+	variablesFromSchema, err := getVariablesFromSchema(d, "", false)
 	if err != nil {
 		return diag.Errorf("failed to get variables from schema: %v", err)
 	}
@@ -475,9 +480,6 @@ func resourceVariableSetUpdate(ctx context.Context, d *schema.ResourceData, meta
 
 	apiClient := meta.(client.ApiClientInterface)
 
-	// On failure keep the previous state: Read validates the variables in state, so a rejected config saved there blocks every refresh.
-	d.Partial(true)
-
 	organizationId, err := apiClient.OrganizationId()
 	if err != nil {
 		return diag.Errorf("failed to get organization id")
@@ -493,7 +495,7 @@ func resourceVariableSetUpdate(ctx context.Context, d *schema.ResourceData, meta
 		return diag.Errorf("failed to get variables from the variables set: %v", err)
 	}
 
-	variablesFromSchema, err := getVariablesFromSchema(d, organizationId)
+	variablesFromSchema, err := getVariablesFromSchema(d, organizationId, true)
 	if err != nil {
 		return diag.Errorf("failed to get variables from schema: %v", err)
 	}
@@ -542,8 +544,6 @@ func resourceVariableSetUpdate(ctx context.Context, d *schema.ResourceData, meta
 	if _, err := apiClient.ConfigurationSetUpdate(id, &payload); err != nil {
 		return diag.Errorf("failed to update a variable set: %v", err)
 	}
-
-	d.Partial(false)
 
 	return nil
 }
