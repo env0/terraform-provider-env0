@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.0](https://github.com/env0/terraform-provider-env0/compare/v1.44.0...v1.45.0) (2026-12-20)
+
+
+### Features
+
+* Support Multi Select List variables (APO-2037) ([#1214](https://github.com/env0/terraform-provider-env0/issues/1214)) ([cc2d893](https://github.com/env0/terraform-provider-env0/commit/cc2d893360159d356da1de368f124a137dc10182))
+
 ## [1.44.0](https://github.com/env0/terraform-provider-env0/compare/v1.43.0...v1.44.0) (2026-12-20)
 
 
