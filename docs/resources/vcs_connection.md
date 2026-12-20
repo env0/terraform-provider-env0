@@ -56,7 +56,7 @@ resource "env0_vcs_connection" "azure_devops" {
 ### Optional
 
 - `client_id` (String) AzureDevOps only (required): the client ID of the managed identity
-- `name` (String) name of the VCS connection. Required for self-hosted types, optional for AzureDevOps
+- `name` (String) name of the VCS connection. Required for self-hosted types, optional for AzureDevOps. Renaming an AzureDevOps connection replaces it, which fails while templates or environments use the connection
 - `organization_name` (String) AzureDevOps only (required): the Azure DevOps organization the managed identity can access
 - `tenant_id` (String) AzureDevOps only (required): the Microsoft Entra tenant ID of the managed identity
 - `url` (String) URL of the VCS server. This can either be a 'VCS URL' (e.g.: https://github.com) or 'Repository URL' (E.g.: https://github.com/env0/myrepo). Required for self-hosted types, not used by AzureDevOps

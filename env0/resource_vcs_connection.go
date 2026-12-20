@@ -41,9 +41,10 @@ func resourceVcsConnection() *schema.Resource {
 				}),
 			},
 			"name": {
-				Type:        schema.TypeString,
-				Optional:    true,
-				Description: "name of the VCS connection. Required for self-hosted types, optional for AzureDevOps",
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: "name of the VCS connection. Required for self-hosted types, optional for AzureDevOps. " +
+					"Renaming an AzureDevOps connection replaces it, which fails while templates or environments use the connection",
 			},
 			"url": {
 				Type:             schema.TypeString,
