@@ -8,13 +8,15 @@ type VcsConnection struct {
 	VcsAgentKey    string `json:"vcsAgentKey"`
 	AccessScope    string `json:"accessScope"`
 	ConnectionType string `json:"connectionType"`
+	TokenId        string `json:"tokenId"        tfschema:"-"`
 }
 
 type VcsConnectionCreatePayload struct {
-	Name        string `json:"name"`
+	Name        string `json:"name,omitempty"`
 	Type        string `json:"type"`
-	Url         string `json:"url"`
+	Url         string `json:"url,omitempty"`
 	VcsAgentKey string `json:"vcsAgentKey,omitempty"`
+	TokenId     string `json:"tokenId,omitempty"     tfschema:"-"`
 }
 
 type VcsConnectionUpdatePayload struct {

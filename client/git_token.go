@@ -1,10 +1,23 @@
 package client
 
 type GitToken struct {
-	Id             string `json:"id"`
-	Name           string `json:"name"`
-	Value          string `json:"value"          tfschema:"-"`
-	OrganizationId string `json:"organizationId"`
+	Id                         string                      `json:"id"`
+	Name                       string                      `json:"name"`
+	Value                      string                      `json:"value"                                tfschema:"-"`
+	OrganizationId             string                      `json:"organizationId"`
+	AzureDevOpsManagedIdentity *AzureDevOpsManagedIdentity `json:"azureDevOpsManagedIdentity,omitempty" tfschema:"-"`
+}
+
+type AzureDevOpsManagedIdentity struct {
+	TenantId         string `json:"tenantId"`
+	ClientId         string `json:"clientId"`
+	OrganizationName string `json:"organizationName"`
+}
+
+type AzureDevOpsManagedIdentityTokenCreatePayload struct {
+	GitProvider     string                     `json:"gitProvider"`
+	OrganizationId  string                     `json:"organizationId"`
+	ManagedIdentity AzureDevOpsManagedIdentity `json:"managedIdentity"`
 }
 
 type GitTokenCreatePayload struct {
@@ -41,6 +54,28 @@ func (client *ApiClient) GitTokenCreate(payload GitTokenCreatePayload) (*GitToke
 
 	var result GitToken
 	if err := client.http.Post("/tokens", payloadWith, &result); err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+// POST /tokens rejects a managed identity. POST /tokens/git returns the organization's token for the same identity
+// when one exists.
+func (client *ApiClient) AzureDevOpsManagedIdentityTokenCreate(identity AzureDevOpsManagedIdentity) (*GitToken, error) {
+	organizationId, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	payload := AzureDevOpsManagedIdentityTokenCreatePayload{
+		GitProvider:     "AzureDevOps",
+		OrganizationId:  organizationId,
+		ManagedIdentity: identity,
+	}
+
+	var result GitToken
+	if err := client.http.Post("/tokens/git", payload, &result); err != nil {
 		return nil, err
 	}
 
