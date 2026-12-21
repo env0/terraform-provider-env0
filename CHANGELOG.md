@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.1](https://github.com/env0/terraform-provider-env0/compare/v1.45.0...v1.45.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** Update non-major ([#1212](https://github.com/env0/terraform-provider-env0/issues/1212)) ([028c7d6](https://github.com/env0/terraform-provider-env0/commit/028c7d61cc890e4dec93b2fcb405e4de4d33e7e6))
+
 ## [1.45.0](https://github.com/env0/terraform-provider-env0/compare/v1.44.0...v1.45.0) (2026-12-20)
 
 
