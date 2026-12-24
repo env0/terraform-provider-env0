@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/jarcoal/httpmock"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/mock/gomock"
 )
@@ -292,6 +293,23 @@ func TestRestyClientNotFoundIsNotRetried(t *testing.T) {
 	}
 
 	assert.Equal(t, 1, httpmock.GetTotalCallCount())
+}
+
+func TestRestyClientIpAccessCheckRetryIsCapped(t *testing.T) {
+	client := createRetryTestClient(t)
+	url := "http://fake.env0.com/organizations/id/ip-access/check"
+
+	httpmock.ActivateNonDefault(client.GetClient())
+
+	defer httpmock.Deactivate()
+
+	httpmock.Reset()
+	httpmock.RegisterResponder("POST", url, httpmock.NewStringResponder(500, ""))
+
+	_, err := client.R().Post(url)
+
+	require.NoError(t, err)
+	assert.Equal(t, ipAccessCheckMaxAttempts, httpmock.GetTotalCallCount())
 }
 
 // A 429 is the failure this provider has to survive: the whole retry ladder is spent on it.
