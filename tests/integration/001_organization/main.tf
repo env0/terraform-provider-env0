@@ -21,5 +21,5 @@ resource "env0_organization_policy" "my_organization_policy" {
 }
 
 output "ip_allowlist_rules_count" {
-  value = length(env0_organization_policy.my_organization_policy.ip_allowlist)
+  value = tostring(length(env0_organization_policy.my_organization_policy.ip_allowlist))
 }

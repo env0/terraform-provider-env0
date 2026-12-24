@@ -71,8 +71,10 @@ func resourceOrganizationPolicy() *schema.Resource {
 				Computed:   true,
 				ConfigMode: schema.SchemaConfigModeAttr,
 				MaxItems:   300,
-				Description: "the organization's IP allow and deny rules. A deny rule always wins. With any allow rule, only allowed IPs get in; with only deny rules, every other IP is allowed. " +
-					"Deny rules must be enabled for the organization. Include the IPs Terraform runs from, or env0 refuses the next run; the plan warns when the list refuses the IP it runs from. " +
+				Description: "the organization's IP allow and deny rules, at most 300. Each rule has an `entry` (required): an address ('198.51.100.7'), a CIDR subnet ('198.51.100.0/28') or a range ('198.51.100.40-198.51.100.60'), IPv4 or IPv6; " +
+					"an `action`: 'allow' (default) or 'deny'; and a `description` of at most 255 characters. The `ip_allowlist = [...]` form needs all three in every rule. " +
+					"A deny rule always wins. With any allow rule, only allowed IPs get in; with only deny rules, every other IP is allowed. " +
+					"Deny rules must be enabled for the organization. Include the IPs Terraform runs from, or env0 refuses the next run; the plan warns when the list refuses the IP it runs from, if the API key can edit organization settings. " +
 					"Omit it to keep the current list, set it to `[]` to clear it. Destroying the resource leaves it unchanged",
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{

@@ -15,11 +15,13 @@ resource "env0_organization_policy" "ip_list" {
 # Use one of the two forms: an organization has a single policy.
 resource "env0_organization_policy" "ip_list_from_csv" {
   # Assigned with "=", so an emptied file clears the list. A dynamic block over an emptied file would keep it.
+  # The console's file starts with a byte order mark, and an empty list's file holds example rows that start with "#".
+  # It also puts an apostrophe before a description that starts with =, +, - or @. Remove it from the file.
   ip_allowlist = [
-    for rule in csvdecode(file("${path.module}/ip-list.csv")) : {
+    for rule in csvdecode(trimprefix(file("${path.module}/ip-list.csv"), "\ufeff")) : {
       entry       = rule.entry
       action      = rule.action
       description = rule.description
-    }
+    } if !startswith(rule.entry, "#")
   ]
 }
