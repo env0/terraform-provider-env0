@@ -60,7 +60,7 @@ func (client *ApiClient) Organization() (Organization, error) {
 	}
 
 	if organization.IpBlocked {
-		return Organization{}, fmt.Errorf("env0 refuses calls from this IP: it is not in the IP allowlist of organization %s", organization.Id)
+		return Organization{}, fmt.Errorf("env0 refuses calls from this IP: the IP list of organization %s does not allow it", organization.Id)
 	}
 
 	if organization.SsoRequired {

@@ -262,7 +262,7 @@ var _ = Describe("Organization", func() {
 
 			Expect(err).To(MatchError(message))
 		},
-		Entry("IP allowlist", "ipBlocked", "env0 refuses calls from this IP: it is not in the IP allowlist of organization id"),
+		Entry("IP allowlist", "ipBlocked", "env0 refuses calls from this IP: the IP list of organization id does not allow it"),
 		Entry("Require SSO", "ssoRequired", "env0 refuses this personal API key: organization id requires SSO, and the key's owner does not sign in through it"),
 	)
 
