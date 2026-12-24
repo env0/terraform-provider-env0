@@ -250,6 +250,20 @@ var _ = Describe("Organization", func() {
 		})
 	})
 
+	Describe("Organization refused by its IP allowlist", func() {
+		It("Should fail instead of returning empty settings", func() {
+			httpCall = mockHttpClient.EXPECT().
+				Get("/organizations", gomock.Nil(), gomock.Any()).
+				Do(func(path string, params any, response *[]Organization) {
+					Expect(json.Unmarshal([]byte(`[{"id":"id","name":"name","ipBlocked":true}]`), response)).To(Succeed())
+				}).Times(1)
+
+			_, err := apiClient.Organization()
+
+			Expect(err).To(MatchError("env0 refuses calls from this IP: it is not in the IP allowlist of organization id"))
+		})
+	})
+
 	Describe("OrganizationIpAccessCheck", func() {
 		rules := []IpAllowlistRule{{Type: "address", Address: "198.51.100.7", Family: "ipv4", Action: "deny"}}
 

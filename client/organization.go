@@ -25,6 +25,8 @@ type Organization struct {
 	IsSelfHostedK8s                     bool    `json:"isSelfHostedK8s"                     tfschema:"is_self_hosted"`
 
 	IpAllowlist []IpAllowlistRule `json:"ipAllowlist" tfschema:"-"`
+	// A refused organization comes back with only its id, name and this flag, not its settings.
+	IpBlocked bool `json:"ipBlocked" tfschema:"-"`
 }
 
 type OrganizationPolicyUpdatePayload struct {
@@ -51,6 +53,15 @@ type OrganizationIpAccessCheck struct {
 }
 
 func (client *ApiClient) Organization() (Organization, error) {
+	organization, err := client.assignedOrganization()
+	if err == nil && organization.IpBlocked {
+		return Organization{}, fmt.Errorf("env0 refuses calls from this IP: it is not in the IP allowlist of organization %s", organization.Id)
+	}
+
+	return organization, err
+}
+
+func (client *ApiClient) assignedOrganization() (Organization, error) {
 	var result []Organization
 
 	err := client.http.Get("/organizations", nil, &result)

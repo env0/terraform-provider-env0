@@ -2,9 +2,11 @@ package env0
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/env0/terraform-provider-env0/client"
+	"github.com/env0/terraform-provider-env0/client/http"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -74,7 +76,7 @@ func resourceOrganizationPolicy() *schema.Resource {
 				Description: "the organization's IP allow and deny rules, at most 300. Each rule has an `entry` (required): an address ('198.51.100.7'), a CIDR subnet ('198.51.100.0/28') or a range ('198.51.100.40-198.51.100.60'), IPv4 or IPv6; " +
 					"an `action`: 'allow' (default) or 'deny'; and a `description` of at most 255 characters. The `ip_allowlist = [...]` form needs all three in every rule. " +
 					"A deny rule always wins. With any allow rule, only allowed IPs get in; with only deny rules, every other IP is allowed. " +
-					"Deny rules must be enabled for the organization. Include the IPs Terraform runs from, or env0 refuses the next run; the plan warns when the list refuses the IP it runs from, if the API key can edit organization settings. " +
+					"Deny rules must be enabled for the organization. Include the IPs Terraform runs from, or env0 refuses the next run; the plan warns when the list refuses the IP it runs from, or when it cannot check it. The refusal warning needs an API key that can edit organization settings. " +
 					"Omit it to keep the current list, set it to `[]` to clear it. Destroying the resource leaves it unchanged",
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -193,8 +195,12 @@ func warnIpAllowlistLockout(meta func() any) schema.ValidateRawResourceConfigFun
 }
 
 func ipAllowlistLockoutWarning(ctx context.Context, apiClient client.ApiClientInterface, list cty.Value) diag.Diagnostics {
-	rules, ok := configuredIpRules(list)
-	if !ok {
+	rules, known := configuredIpRules(list)
+	if !known {
+		return ipAllowlistNotCheckedWarning("An entry or action is known only after apply.")
+	}
+
+	if len(rules) == 0 {
 		return nil
 	}
 
@@ -202,7 +208,13 @@ func ipAllowlistLockoutWarning(ctx context.Context, apiClient client.ApiClientIn
 	if err != nil {
 		tflog.Warn(ctx, "Could not check whether ip_allowlist refuses the caller's IP", map[string]any{"error": err.Error()})
 
-		return nil
+		// A key that cannot edit organization settings cannot run the check.
+		var failedResponse *http.FailedResponseError
+		if errors.As(err, &failedResponse) && failedResponse.Forbidden() {
+			return nil
+		}
+
+		return ipAllowlistNotCheckedWarning(fmt.Sprintf("The check failed: %v.", err))
 	}
 
 	if check.Allowed {
@@ -217,15 +229,28 @@ func ipAllowlistLockoutWarning(ctx context.Context, apiClient client.ApiClientIn
 	}}
 }
 
-// configuredIpRules returns false when there is nothing to check: no rules, a value unknown until apply,
-// or a rule that schema validation rejects.
-func configuredIpRules(list cty.Value) ([]client.IpAllowlistRule, bool) {
-	if list.IsNull() || !list.IsWhollyKnown() || list.LengthInt() == 0 {
+func ipAllowlistNotCheckedWarning(reason string) diag.Diagnostics {
+	return diag.Diagnostics{{
+		Severity:      diag.Warning,
+		Summary:       "Could not check whether ip_allowlist refuses the IP this run calls env0 from",
+		Detail:        reason + " Make sure the list allows that IP, or env0 refuses it once the list is applied.",
+		AttributePath: cty.GetAttrPath("ip_allowlist"),
+	}}
+}
+
+// configuredIpRules returns no rules when there is nothing to check: no list, or a rule that schema
+// validation rejects. known is false when the check needs a value that is known only after apply.
+func configuredIpRules(list cty.Value) (rules []client.IpAllowlistRule, known bool) {
+	if list.IsNull() {
+		return nil, true
+	}
+
+	if !list.IsKnown() {
 		return nil, false
 	}
 
 	stringOr := func(value cty.Value, fallback string) string {
-		if value.IsNull() {
+		if value.IsNull() || !value.IsKnown() {
 			return fallback
 		}
 
@@ -236,6 +261,10 @@ func configuredIpRules(list cty.Value) ([]client.IpAllowlistRule, bool) {
 
 	for _, block := range list.AsValueSlice() {
 		if block.IsNull() {
+			return nil, true
+		}
+
+		if !block.IsKnown() || !block.GetAttr("entry").IsKnown() || !block.GetAttr("action").IsKnown() {
 			return nil, false
 		}
 
@@ -243,7 +272,7 @@ func configuredIpRules(list cty.Value) ([]client.IpAllowlistRule, bool) {
 		action := stringOr(block.GetAttr("action"), ipRuleActionAllow)
 
 		if checkIpAllowlistEntry(entry) != nil || (action != ipRuleActionAllow && action != ipRuleActionDeny) {
-			return nil, false
+			return nil, true
 		}
 
 		blocks = append(blocks, map[string]any{

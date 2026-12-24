@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/env0/terraform-provider-env0/client"
+	"github.com/env0/terraform-provider-env0/client/http"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
@@ -544,17 +545,59 @@ func TestUnitIpAllowlistLockoutWarning(t *testing.T) {
 		}))
 	})
 
+	assertNotChecked := func(t *testing.T, diags diag.Diagnostics, reason string) {
+		t.Helper()
+
+		require.Len(t, diags, 1)
+		assert.Equal(t, diag.Warning, diags[0].Severity)
+		assert.Contains(t, diags[0].Summary, "Could not check")
+		assert.Contains(t, diags[0].Detail, reason)
+		assert.Equal(t, cty.GetAttrPath("ip_allowlist"), diags[0].AttributePath)
+	}
+
 	t.Run("Failed check", func(t *testing.T) {
+		diags := warn(t, list, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationIpAccessCheck(rules).Times(1).Return(nil, errors.New("server is down"))
+		})
+
+		assertNotChecked(t, diags, "server is down")
+	})
+
+	t.Run("Key without permission", func(t *testing.T) {
 		assert.Empty(t, warn(t, list, func(mock *client.MockApiClientInterface) {
-			mock.EXPECT().OrganizationIpAccessCheck(rules).Times(1).Return(nil, errors.New("error"))
+			mock.EXPECT().OrganizationIpAccessCheck(rules).Times(1).Return(nil, http.NewMockFailedResponseError(403))
 		}))
+	})
+
+	unknown := cty.UnknownVal(cty.String)
+
+	for name, value := range map[string]cty.Value{
+		"Unknown list":   cty.UnknownVal(cty.Set(blockType)),
+		"Unknown block":  cty.SetVal([]cty.Value{cty.UnknownVal(blockType)}),
+		"Unknown entry":  cty.SetVal([]cty.Value{block(unknown, cty.StringVal("deny"))}),
+		"Unknown action": cty.SetVal([]cty.Value{block(cty.StringVal("198.51.100.7"), unknown)}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			assertNotChecked(t, warn(t, value, nil), "known only after apply")
+		})
+	}
+
+	t.Run("Unknown description", func(t *testing.T) {
+		value := cty.SetVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+			"entry": cty.StringVal("198.51.100.7"), "action": cty.StringVal("deny"), "description": unknown,
+		})})
+
+		diags := warn(t, value, func(mock *client.MockApiClientInterface) {
+			mock.EXPECT().OrganizationIpAccessCheck(rules).Times(1).Return(&client.OrganizationIpAccessCheck{Ip: "203.0.113.7"}, nil)
+		})
+
+		require.Len(t, diags, 1)
+		assert.Contains(t, diags[0].Summary, "203.0.113.7")
 	})
 
 	for name, value := range map[string]cty.Value{
 		"Null":           cty.NullVal(cty.Set(blockType)),
 		"Empty":          cty.SetValEmpty(blockType),
-		"Unknown":        cty.UnknownVal(cty.Set(blockType)),
-		"Partly unknown": cty.SetVal([]cty.Value{block(cty.UnknownVal(cty.String), cty.StringVal("deny"))}),
 		"Invalid entry":  cty.SetVal([]cty.Value{block(cty.StringVal("nope"), cty.StringVal("deny"))}),
 		"Invalid action": cty.SetVal([]cty.Value{block(cty.StringVal("198.51.100.7"), cty.StringVal("block"))}),
 	} {
