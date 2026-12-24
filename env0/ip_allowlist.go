@@ -6,11 +6,26 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/env0/terraform-provider-env0/client"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 )
+
+const (
+	ipRuleActionAllow       = "allow"
+	ipRuleActionDeny        = "deny"
+	maxIpRuleDescriptionLen = 255
+)
+
+func validateIpRuleDescription(i any, p cty.Path) diag.Diagnostics {
+	if utf8.RuneCountInString(i.(string)) > maxIpRuleDescriptionLen {
+		return fieldError(p, fmt.Sprintf("must be at most %d characters", maxIpRuleDescriptionLen))
+	}
+
+	return nil
+}
 
 func validateIpAllowlistEntry(i any, p cty.Path) diag.Diagnostics {
 	entry := i.(string)
@@ -71,44 +86,91 @@ func toIpAllowlistRules(entries []any) []client.IpAllowlistRule {
 	rules := make([]client.IpAllowlistRule, 0, len(entries))
 
 	for _, e := range entries {
-		entry := e.(string)
-
-		family := "ipv4"
-		if strings.Contains(entry, ":") {
-			family = "ipv6"
-		}
-
-		if network, prefixText, isSubnet := strings.Cut(entry, "/"); isSubnet {
-			prefix, _ := strconv.Atoi(prefixText)
-			rules = append(rules, client.IpAllowlistRule{Type: "subnet", Network: network, Prefix: &prefix, Family: family})
-		} else if start, end, isRange := strings.Cut(entry, "-"); isRange {
-			rules = append(rules, client.IpAllowlistRule{Type: "range", Start: start, End: end, Family: family})
-		} else {
-			rules = append(rules, client.IpAllowlistRule{Type: "address", Address: entry, Family: family})
-		}
+		rules = append(rules, toIpAllowlistRule(e.(string)))
 	}
 
 	return rules
+}
+
+func toIpAllowlistRule(entry string) client.IpAllowlistRule {
+	family := "ipv4"
+	if strings.Contains(entry, ":") {
+		family = "ipv6"
+	}
+
+	if network, prefixText, isSubnet := strings.Cut(entry, "/"); isSubnet {
+		prefix, _ := strconv.Atoi(prefixText)
+
+		return client.IpAllowlistRule{Type: "subnet", Network: network, Prefix: &prefix, Family: family}
+	}
+
+	if start, end, isRange := strings.Cut(entry, "-"); isRange {
+		return client.IpAllowlistRule{Type: "range", Start: start, End: end, Family: family}
+	}
+
+	return client.IpAllowlistRule{Type: "address", Address: entry, Family: family}
 }
 
 func fromIpAllowlistRules(rules []client.IpAllowlistRule) []string {
 	entries := make([]string, 0, len(rules))
 
 	for _, rule := range rules {
-		switch rule.Type {
-		case "subnet":
-			prefix := 0
-			if rule.Prefix != nil {
-				prefix = *rule.Prefix
-			}
-
-			entries = append(entries, fmt.Sprintf("%s/%d", rule.Network, prefix))
-		case "range":
-			entries = append(entries, rule.Start+"-"+rule.End)
-		default:
-			entries = append(entries, rule.Address)
-		}
+		entries = append(entries, ipAllowlistRuleEntry(rule))
 	}
 
 	return entries
+}
+
+func ipAllowlistRuleEntry(rule client.IpAllowlistRule) string {
+	switch rule.Type {
+	case "subnet":
+		prefix := 0
+		if rule.Prefix != nil {
+			prefix = *rule.Prefix
+		}
+
+		return fmt.Sprintf("%s/%d", rule.Network, prefix)
+	case "range":
+		return rule.Start + "-" + rule.End
+	default:
+		return rule.Address
+	}
+}
+
+// The API drops the "allow" action and rejects any action while deny rules are off, so only deny is sent.
+func toOrganizationIpRules(blocks []any) []client.IpAllowlistRule {
+	rules := make([]client.IpAllowlistRule, 0, len(blocks))
+
+	for _, b := range blocks {
+		block := b.(map[string]any)
+		rule := toIpAllowlistRule(block["entry"].(string))
+		rule.Description = block["description"].(string)
+
+		if block["action"].(string) == ipRuleActionDeny {
+			rule.Action = ipRuleActionDeny
+		}
+
+		rules = append(rules, rule)
+	}
+
+	return rules
+}
+
+func fromOrganizationIpRules(rules []client.IpAllowlistRule) []any {
+	blocks := make([]any, 0, len(rules))
+
+	for _, rule := range rules {
+		action := rule.Action
+		if action == "" {
+			action = ipRuleActionAllow
+		}
+
+		blocks = append(blocks, map[string]any{
+			"entry":       ipAllowlistRuleEntry(rule),
+			"action":      action,
+			"description": rule.Description,
+		})
+	}
+
+	return blocks
 }

@@ -30,6 +30,7 @@ type ApiClientInterface interface {
 	Organization() (Organization, error)
 	OrganizationId() (string, error)
 	OrganizationPolicyUpdate(OrganizationPolicyUpdatePayload) (*Organization, error)
+	OrganizationIpAccessCheck(rules []IpAllowlistRule) (*OrganizationIpAccessCheck, error)
 	OrganizationUserUpdateRole(userId string, roleId string) error
 	OidcSub() (string, error)
 	Policy(projectId string) (Policy, error)

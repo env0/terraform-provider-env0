@@ -190,6 +190,8 @@ func Provider(version string) plugin.ProviderFunc {
 		}
 
 		provider.ConfigureContextFunc = configureProvider(version, provider)
+		// Set here because the check needs the configured client, which only the provider holds.
+		provider.ResourcesMap["env0_organization_policy"].ValidateRawResourceConfigFuncs = []schema.ValidateRawResourceConfigFunc{warnIpAllowlistLockout(provider.Meta)}
 
 		return provider
 	}

@@ -25,6 +25,9 @@ type IpAllowlistRule struct {
 	Start   string `json:"start,omitempty"`
 	End     string `json:"end,omitempty"`
 	Family  string `json:"family,omitempty"`
+	// Only organization rules take a description and an action.
+	Description string `json:"description,omitempty"`
+	Action      string `json:"action,omitempty"`
 }
 
 type ApiKeyUpdateIpAllowlistPayload struct {

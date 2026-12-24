@@ -1694,6 +1694,21 @@ func (mr *MockApiClientInterfaceMockRecorder) OrganizationId() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OrganizationId", reflect.TypeOf((*MockApiClientInterface)(nil).OrganizationId))
 }
 
+// OrganizationIpAccessCheck mocks base method.
+func (m *MockApiClientInterface) OrganizationIpAccessCheck(arg0 []IpAllowlistRule) (*OrganizationIpAccessCheck, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OrganizationIpAccessCheck", arg0)
+	ret0, _ := ret[0].(*OrganizationIpAccessCheck)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// OrganizationIpAccessCheck indicates an expected call of OrganizationIpAccessCheck.
+func (mr *MockApiClientInterfaceMockRecorder) OrganizationIpAccessCheck(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OrganizationIpAccessCheck", reflect.TypeOf((*MockApiClientInterface)(nil).OrganizationIpAccessCheck), arg0)
+}
+
 // OrganizationPolicyUpdate mocks base method.
 func (m *MockApiClientInterface) OrganizationPolicyUpdate(arg0 OrganizationPolicyUpdatePayload) (*Organization, error) {
 	m.ctrl.T.Helper()

@@ -23,6 +23,8 @@ type Organization struct {
 	UpdatedAt                           string  `json:"updatedAt"`
 	Role                                string  `json:"role"`
 	IsSelfHostedK8s                     bool    `json:"isSelfHostedK8s"                     tfschema:"is_self_hosted"`
+
+	IpAllowlist []IpAllowlistRule `json:"ipAllowlist" tfschema:"-"`
 }
 
 type OrganizationPolicyUpdatePayload struct {
@@ -34,6 +36,18 @@ type OrganizationPolicyUpdatePayload struct {
 	EnforcePrCommenterPermissions       *bool   `json:"enforcePrCommenterPermissions,omitempty"`
 	AllowMergeableBypassForPrApply      *bool   `json:"allowMergeableBypassForPrApply,omitempty"`
 	RequireDestroyEnvironmentPermission *bool   `json:"requireDestroyEnvironmentPermission,omitempty"`
+
+	// omitzero: a nil list keeps the organization's rules, an empty one clears them.
+	IpAllowlist []IpAllowlistRule `json:"ipAllowlist,omitzero" tfschema:"-"`
+}
+
+type OrganizationIpAccessCheckPayload struct {
+	Rules []IpAllowlistRule `json:"rules"`
+}
+
+type OrganizationIpAccessCheck struct {
+	Ip      string `json:"ip"`
+	Allowed bool   `json:"allowed"`
 }
 
 func (client *ApiClient) Organization() (Organization, error) {
@@ -97,6 +111,21 @@ func (client *ApiClient) OrganizationPolicyUpdate(payload OrganizationPolicyUpda
 
 	var result Organization
 	if err := client.http.Post("/organizations/"+id+"/policies", payload, &result); err != nil {
+		return nil, err
+	}
+
+	return &result, nil
+}
+
+// OrganizationIpAccessCheck asks whether draft rules allow the IP this client calls from.
+func (client *ApiClient) OrganizationIpAccessCheck(rules []IpAllowlistRule) (*OrganizationIpAccessCheck, error) {
+	id, err := client.OrganizationId()
+	if err != nil {
+		return nil, err
+	}
+
+	var result OrganizationIpAccessCheck
+	if err := client.http.Post("/organizations/"+id+"/ip-access/check", OrganizationIpAccessCheckPayload{Rules: rules}, &result); err != nil {
 		return nil, err
 	}
 
