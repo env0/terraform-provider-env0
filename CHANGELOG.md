@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.46.0](https://github.com/env0/terraform-provider-env0/compare/v1.45.0...v1.46.0) (2026-12-30)
+
+
+### Features
+
+* Support the organization IP allowlist with deny rules (APO-2084) ([#1218](https://github.com/env0/terraform-provider-env0/issues/1218)) ([07bc337](https://github.com/env0/terraform-provider-env0/commit/07bc337570833474d9f339cdfee01f05ed299740))
+
+
+### Bug Fixes
+
+* **deps:** Update non-major ([#1212](https://github.com/env0/terraform-provider-env0/issues/1212)) ([028c7d6](https://github.com/env0/terraform-provider-env0/commit/028c7d61cc890e4dec93b2fcb405e4de4d33e7e6))
+* Say which permission ip_allowlist needs (APO-2328) ([#1222](https://github.com/env0/terraform-provider-env0/issues/1222)) ([720e008](https://github.com/env0/terraform-provider-env0/commit/720e00844672f46c3c1b5973c89ccb2e6b554bfc))
+
 ## [1.45.0](https://github.com/env0/terraform-provider-env0/compare/v1.44.0...v1.45.0) (2026-12-20)
 
 
