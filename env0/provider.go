@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	nethttp "net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/env0/terraform-provider-env0/client"
@@ -190,6 +191,8 @@ func Provider(version string) plugin.ProviderFunc {
 		}
 
 		provider.ConfigureContextFunc = configureProvider(version, provider)
+		// Set here because the check needs the configured client, which only the provider holds.
+		provider.ResourcesMap["env0_organization_policy"].ValidateRawResourceConfigFuncs = []schema.ValidateRawResourceConfigFunc{warnIpAllowlistLockout(provider.Meta)}
 
 		return provider
 	}
@@ -211,6 +214,8 @@ const (
 	emptyListMaxAttempts = 3
 	// Attempts allowed for the integration-test-only 404 retry, counting the first request.
 	notFoundMaxAttempts = 5
+	// Attempts allowed for the lockout check, counting the first request. The plan waits for it.
+	ipAccessCheckMaxAttempts = 3
 	// Requests per minute to a single method + path, which is how the WAF counts (1000/60s).
 	// Shared by all of Terraform's parallel operations, and retried attempts count against it too.
 	maxRequestsPerMinutePerPath = 950
@@ -306,6 +311,10 @@ func createRestyClient(ctx context.Context) *resty.Client {
 				tflog.SubsystemWarn(subCtx, "env0_api_client", "No response, retrying request")
 
 				return true
+			}
+
+			if strings.HasSuffix(r.Request.URL, "/ip-access/check") && r.Request.Attempt >= ipAccessCheckMaxAttempts {
+				return false
 			}
 
 			// Retry when there's a 5xx error. Otherwise do not retry.
